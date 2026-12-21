@@ -79,7 +79,16 @@ Depois das chamadas A e B, chegam duas cópias idênticas da resposta de B. Canc
 
 Na raiz do repositório, rode `python -m unittest test_repair` para testar o exemplo. Para testar seu código, importe `verify_repair` de `toolturn_contracts` e chame `verify_repair(repair)`. O adaptador recebe uma lista de mensagens no formato OpenAI e devolve uma nova lista. Represente os cancelamentos sintéticos como respostas de ferramenta com conteúdo `[cancelled]`. Os seis casos locais também verificam se a entrada foi alterada e se uma segunda execução muda o resultado. O exemplo trata de chamadas encerradas e duplicatas idênticas. Nunca execute uma ferramenta de novo para preencher uma lacuna.
 
-No Node 18 ou superior, rode `node --test examples/repair.test.mjs` (ou `node --test` na raiz do repositório) para rodar uma verificação local em JavaScript sem pacotes extras nem SDK. O [exemplo de reparo em Node](examples/repair.test.mjs) lê `openai-duplicate-result` e `openai-parallel-reversed` de [pairing-cases.json](pairing-cases.json) e expõe `verifyRepair(repair)` para uma função `async repair(messages)` — substitua o stub de exemplo no arquivo ou passe sua própria função para `verifyRepair`.
+No Node 18 ou superior, salve [check-windows.mjs](check-windows.mjs) e [pairing-cases.json](pairing-cases.json) juntos a partir do código atual. O ZIP da versão 0.4.0 é anterior a essa exportação. Importe a função no seu projeto sem iniciar o executor de testes.
+
+```js
+import { verifyRepair } from './check-windows.mjs';
+import { repair } from './my-adapter.mjs';
+
+await verifyRepair(repair);
+```
+
+Sua função assíncrona recebe uma nova lista de mensagens. Mantenha uma cópia da resposta real, cancele a chamada sem resposta com `[cancelled]` e preserve a entrada. A verificação repete o reparo e testa uma conversa intacta com as respostas em ordem inversa. Para ver exemplos que passam e falham, rode `node --test examples/repair.test.mjs` na raiz do repositório. Importar [esse arquivo de teste](examples/repair.test.mjs) também executa os testes dele.
 
 ## Um resumo pode atribuir uma resposta à chamada errada?
 

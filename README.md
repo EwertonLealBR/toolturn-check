@@ -79,7 +79,16 @@ After calls A and B, two identical copies of B arrive. Cancelling both calls wou
 
 Run `python -m unittest test_repair` from a checkout to test the example. To test your own code, call `verify_repair(repair)` from `toolturn_contracts`. Your adapter takes an OpenAI-style message list and returns a new list. Represent synthetic cancellations as tool results with content `[cancelled]`. The six offline cases also check input mutation and whether a second pass changes the output. This policy assumes completed calls and identical duplicates. Never rerun tools to fill gaps.
 
-In Node 18+, run `node --test examples/repair.test.mjs` (or `node --test` from the repository root) for an offline JavaScript check with no packages or SDK. The [Node repair example](examples/repair.test.mjs) reads `openai-duplicate-result` and `openai-parallel-reversed` from [pairing-cases.json](pairing-cases.json) and exposes `verifyRepair(repair)` for an `async repair(messages)` callback—replace the stub callback in the file or pass your own callback to `verifyRepair`.
+On Node 18+, save [check-windows.mjs](check-windows.mjs) and [pairing-cases.json](pairing-cases.json) together from the current source. The v0.4.0 ZIP predates this export. Import the helper in your project without starting a test runner.
+
+```js
+import { verifyRepair } from './check-windows.mjs';
+import { repair } from './my-adapter.mjs';
+
+await verifyRepair(repair);
+```
+
+Your async function receives a fresh message list. Keep one copy of the real result, cancel the missing call with `[cancelled]`, and leave the input unchanged. The check repeats the repair and tries an intact conversation with results in reverse order. To see examples that pass and fail, run `node --test examples/repair.test.mjs` in the checkout. Importing [that test file](examples/repair.test.mjs) also runs its tests.
 
 ### Can a summary put a result under the wrong call?
 
