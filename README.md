@@ -178,6 +178,8 @@ Use `report.at_most(2)` for the longest safe suffix within two messages. The cut
 
 ### Test a trimmer with a pinned system message
 
+For native messages, the optional [LangChain example](examples/langchain_retention/README.md) returns a cutoff index or reports when no full question and its tool rounds fit. It keeps the first system message in the budget. Use a checkout and a separate test environment with LangChain Core.
+
 Run `python -m unittest test_history_window` from a checkout. The [offline example](test_history_window.py) reproduces a [history window problem](https://github.com/atharvapatil115/Nova-Agent/issues/1). Keeping the system prompt plus the last 29 messages can leave two results without their calls. Here the longest safe window contains 28 messages including the prompt.
 
 To check your own implementation, replace `trim` in `verify_window(self, trim)` with a local adapter. It receives a list and a limit, and returns the pinned prompt followed by the longest safe suffix. Return `None` to stop if only the system message fits. The test uses 192 synthetic histories and checks exact order as well as pairing. This example assumes a completed batch and a message budget. A token budget or a requirement to start with a user message needs its own policy.
