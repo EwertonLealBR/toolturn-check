@@ -90,6 +90,26 @@ await verifyRepair(repair);
 
 Sua função assíncrona recebe uma nova lista de mensagens. Mantenha uma cópia da resposta real, cancele a chamada sem resposta com `[cancelled]` e preserve a entrada. A verificação repete o reparo e testa uma conversa intacta com as respostas em ordem inversa. Para ver exemplos que passam e falham, rode `node --test examples/repair.test.mjs` na raiz do repositório. Importar [esse arquivo de teste](examples/repair.test.mjs) também executa os testes dele.
 
+## E se o turno parar depois que só B respondeu?
+
+O modelo pediu A, B e C. B já terminou. Acrescentar uma mensagem de encerramento ainda deixa A e C sem resposta. Este [caso do NimbleBrain](https://github.com/NimbleBrainInc/nimblebrain-agent/issues/63) inspirou um teste independente para [LanguageModelV4Prompt](https://github.com/vercel/ai/blob/1a82df1c7b6239f4cefe9fb73c357b3a6529c629/packages/provider/src/language-model/v4/language-model-v4-prompt.ts) do pacote `@ai-sdk/provider` 4.0.17.
+
+Salve apenas [interrupted-batch.mjs](examples/interrupted-batch.mjs) ao lado do seu teste. No Node 18 ou superior, adapte uma função que modifica a lista recebida. Use somente uma função que edite o histórico offline. Nunca execute ferramentas para preencher lacunas.
+
+```js
+import { verifyInterruptedBatch } from './interrupted-batch.mjs';
+import { closeBatch } from './my-adapter.mjs';
+
+const summary = await verifyInterruptedBatch(async messages => {
+  const copy = structuredClone(messages);
+  await closeBatch(copy);
+  return copy;
+});
+console.log(summary); // { interrupted: 10, complete: 6 }
+```
+
+O teste percorre as 16 combinações de respostas e ordens de chegada para três chamadas do cliente. Devolva a pergunta e as chamadas intactas, seguidas por uma única mensagem de ferramenta. Preserve as respostas reais na ordem de chegada e inclua uma resposta `error-text` com texto não vazio para cada chamada sem resultado. Uma mensagem de texto do assistente pode encerrar o turno. A função passada ao teste deve preservar a entrada e devolver o mesmo histórico na segunda passagem. O teste verifica a regra de reparo. Ele não determina se uma ferramenta foi executada nem se um provedor aceitará a requisição.
+
 ## Um resumo pode atribuir uma resposta à chamada errada?
 
 Quatro chamadas reutilizam o mesmo ID. Um par anterior já concluído muda o destino de uma resposta atrasada e um resultado real desaparece. O [exemplo do DeerFlow](https://github.com/bytedance/deer-flow/pull/9132#issuecomment-7912368220) só admite uma associação completa.

@@ -90,6 +90,26 @@ await verifyRepair(repair);
 
 Your async function receives a fresh message list. Keep one copy of the real result, cancel the missing call with `[cancelled]`, and leave the input unchanged. The check repeats the repair and tries an intact conversation with results in reverse order. To see examples that pass and fail, run `node --test examples/repair.test.mjs` in the checkout. Importing [that test file](examples/repair.test.mjs) also runs its tests.
 
+### What if a turn stops after only B replies?
+
+A, B and C were requested. B already finished. Adding a closing message still leaves A and C unanswered. This [NimbleBrain case](https://github.com/NimbleBrainInc/nimblebrain-agent/issues/63) inspired a standalone test for [LanguageModelV4Prompt](https://github.com/vercel/ai/blob/1a82df1c7b6239f4cefe9fb73c357b3a6529c629/packages/provider/src/language-model/v4/language-model-v4-prompt.ts) in `@ai-sdk/provider` 4.0.17.
+
+Save just [interrupted-batch.mjs](examples/interrupted-batch.mjs) next to your test. On Node 18+, adapt a function that updates the message list in place. Use an offline history editor only. Never execute a tool to fill a gap.
+
+```js
+import { verifyInterruptedBatch } from './interrupted-batch.mjs';
+import { closeBatch } from './my-adapter.mjs';
+
+const summary = await verifyInterruptedBatch(async messages => {
+  const copy = structuredClone(messages);
+  await closeBatch(copy);
+  return copy;
+});
+console.log(summary); // { interrupted: 10, complete: 6 }
+```
+
+The check tries all 16 arrival orders and subsets for three client calls. Return the unchanged question and calls, then a single tool message. Preserve real results in arrival order and add one nonempty `error-text` result per missing call. An optional assistant text marker may follow. The callback must leave its input unchanged and a second pass must return the same history. This tests a repair policy, not whether a tool ran or whether a provider will accept a request.
+
 ### Can a summary put a result under the wrong call?
 
 Four calls reuse one ID. An earlier completed pair changes where a late result lands, and one real output disappears. [The DeerFlow example](https://github.com/bytedance/deer-flow/pull/9132#issuecomment-7912368220) has just one complete match.
