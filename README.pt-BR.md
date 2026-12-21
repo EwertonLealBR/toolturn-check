@@ -165,6 +165,8 @@ Use `relatorio.at_most(2)` para obter o maior trecho final que caiba em duas men
 
 ## Teste o corte com uma mensagem de sistema fixa
 
+O [exemplo opcional com LangChain](examples/langchain_retention/README.md) calcula o índice de corte nas mensagens originais ou avisa quando não cabe uma pergunta completa com suas chamadas e respostas. A instrução inicial de sistema entra na conta. Use uma cópia do repositório e um ambiente de teste separado com LangChain Core.
+
 Na raiz do repositório, execute `python -m unittest test_history_window`. O [exemplo local](test_history_window.py) reproduz [um problema de corte do histórico](https://github.com/atharvapatil115/Nova-Agent/issues/1). Guardar a instrução de sistema e as últimas 29 mensagens pode deixar dois resultados sem suas chamadas. Nesse caso, cabem 28 mensagens válidas no total, incluindo a instrução.
 
 Para testar sua implementação, substitua `trim` em `verify_window(self, trim)` por uma função local. Ela recebe a lista e o limite. Deve devolver a instrução fixa e o maior trecho final que preserve as chamadas e os resultados. Retorne `None` para interromper o planejamento quando só sobrar a instrução. O teste confere a ordem e os vínculos em 192 históricos fictícios. Ele pressupõe um lote concluído e um limite de mensagens. Limites de tokens e restrições sobre o papel da primeira mensagem exigem regras próprias.
