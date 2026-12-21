@@ -61,6 +61,8 @@ Depois das chamadas A e B, chegam duas cópias idênticas da resposta de B. Canc
 
 Na raiz do repositório, rode `python -m unittest test_repair` para testar o exemplo. Para testar seu código, importe `verify_repair` de `test_repair` e chame `verify_repair(repair)`. O adaptador recebe uma lista de mensagens no formato OpenAI e devolve uma nova lista. Represente os cancelamentos sintéticos como respostas de ferramenta com conteúdo `[cancelled]`. Os seis casos locais também verificam se a entrada foi alterada e se uma segunda execução muda o resultado. O exemplo trata de chamadas encerradas e duplicatas idênticas. Nunca execute uma ferramenta de novo para preencher uma lacuna.
 
+No Node 18 ou superior, rode `node --test examples/repair.test.mjs` (ou `node --test` na raiz do repositório) para rodar uma verificação local em JavaScript sem pacotes extras nem SDK. O [exemplo de reparo em Node](examples/repair.test.mjs) lê `openai-duplicate-result` e `openai-parallel-reversed` de [pairing-cases.json](pairing-cases.json) e expõe `verifyRepair(repair)` para uma função `async repair(messages)` — substitua o stub de exemplo no arquivo ou passe sua própria função para `verifyRepair`.
+
 ## Teste o corte em Go sem rede
 
 Na raiz do repositório, execute `go test -v examples/window_test.go` (Go 1.21+, apenas a biblioteca padrão). O [exemplo](examples/window_test.go) verifica 43 janelas de seis históricos válidos da OpenAI. O teste passa quando detecta que um corte simples separa um lote em `openai-parallel-reversed cap=2`.

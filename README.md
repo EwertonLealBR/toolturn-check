@@ -61,6 +61,8 @@ After calls A and B, two identical copies of B arrive. Cancelling both calls wou
 
 Run `python -m unittest test_repair` from a checkout to test the example. To test your own code, call `verify_repair(repair)` from `test_repair`. Your adapter takes an OpenAI-style message list and returns a new list. Represent synthetic cancellations as tool results with content `[cancelled]`. The six offline cases also check input mutation and whether a second pass changes the output. This policy assumes completed calls and identical duplicates. Never rerun tools to fill gaps.
 
+In Node 18+, run `node --test examples/repair.test.mjs` (or `node --test` from the repository root) for an offline JavaScript check with no packages or SDK. The [Node repair example](examples/repair.test.mjs) reads `openai-duplicate-result` and `openai-parallel-reversed` from [pairing-cases.json](pairing-cases.json) and exposes `verifyRepair(repair)` for an `async repair(messages)` callback—replace the stub callback in the file or pass your own callback to `verifyRepair`.
+
 ### Test a Go trimmer offline
 
 From the repository root, run `go test -v examples/window_test.go` (Go 1.21+, standard library only). The [example](examples/window_test.go) checks 43 windows across six valid OpenAI histories. The test passes when it catches a plain slice splitting a batch at `openai-parallel-reversed cap=2`.
