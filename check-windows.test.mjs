@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { verify, verifyCases } from './check-windows.mjs';
@@ -14,6 +15,19 @@ function trim(messages, cap, provider) {
   const { starts } = byInput.get(key(provider, messages));
   return messages.slice(starts.find(i => messages.length - i <= cap));
 }
+
+test('a consumer can import verifyRepair without running the example tests', () => {
+  const script = `
+    import { verifyRepair } from './check-windows.mjs';
+    console.log(JSON.stringify({ verifyRepair: typeof verifyRepair }));
+  `;
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const output = execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    cwd: new URL('.', import.meta.url), encoding: 'utf8', env,
+  });
+  assert.deepEqual(JSON.parse(output), { verifyRepair: 'function' });
+});
 
 test('existing two-callback and trim-only calls still run the full corpus', () => {
   assert.deepEqual(verify(trim, accepts), { windows: 105, validated: 33 });
