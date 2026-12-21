@@ -10,7 +10,7 @@ Change the message limit and copy the test JSON. For a valid history, `cut.simpl
 
 ### Try it offline
 
-Choose a file in [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest).
+For all current examples, including Go, repair and active-turn tests, [download the main branch ZIP](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip) and open the extracted folder. For a fixed version, choose a file in [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest).
 
 - **ZIP** with the examples, 33 conversations and both test suites. Extract it and open the folder containing this README. Try `python toolturn.py openai examples/parallel.json --at-most 2` or `node check-windows.mjs`. The Node demo catches a cut through a parallel batch.
 - **Python wheel** for the library and CLI only. In a virtual environment, run `python -m pip install --no-index --no-deps ./toolturn_check-0.3.0-py3-none-any.whl` from the download folder. Check the installation with `toolturn-check --help`.
@@ -48,6 +48,12 @@ Pass `trim`, `accepts`, or both. Omit `provider` to run both formats. For exampl
 The duplicate-ID regression comes from [Pocket Agent](https://github.com/kiol4691/pocket-agent/pull/3). The mixed user message cases exercise a [Frayproof design question](https://github.com/ImadC9/frayproof/issues/3). Both use invented examples.
 
 Two more cases come from [the image ordering test](https://github.com/EwertonLealBR/toolturn-check/pull/3). Move the image between the two results and the second result is out of place at `/messages/1/content/2`. The empty image payload is a placeholder for offline pairing tests. In [the reused ID test](https://github.com/EwertonLealBR/toolturn-check/pull/4), a cap of five keeps the developer message at index 2. A cap of four starts at index 3, even though all three batches use the same ID.
+
+### Can a whole tool round disappear without a pairing error?
+
+Yes. A question triggers lookup A, then lookup B. Dropping A and its result keeps B paired and the last message unchanged. This [ChatFlow design case](https://github.com/GustavoBaranda/chatflow-agent/issues/275#issuecomment-7909168595) needs a separate check for the entire current turn.
+
+Run `python -m unittest test_active_turn` from the main branch. In [the example](test_active_turn.py), replace `latest` in `verify_active_turn(latest, provider)` with your function. It receives a message list and should return just the latest question and all its tool rounds without mutating the input. The 12 cases per provider use plain questions and separate result messages. If a Claude message mixes results and a new question, use your application's turn boundaries. Handle system prompts separately.
 
 ### Does a repair keep the real result?
 
