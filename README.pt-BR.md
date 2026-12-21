@@ -8,12 +8,21 @@ Ao encurtar o histórico de um agente, é fácil guardar a resposta de uma ferra
 
 Mude o limite de mensagens e copie o teste em JSON. Em históricos válidos, `cut.simple`, `cut.atMost` e `cut.atLeast` indicam índices iniciais em `request.messages`, contados a partir de zero. Por exemplo, `messages.slice(cut.atMost)` mantém o maior trecho final íntegro dentro do limite. Históricos com erro mostram os diagnósticos e ficam sem corte. A página usa apenas os exemplos fictícios do repositório.
 
+## Instale em um ambiente de testes Python
+
+Rode os comandos em um ambiente virtual. Só o download exige conexão. As [notas da versão](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.5.0) incluem uma linha com o hash do pacote para o arquivo de dependências de teste.
+
+```sh
+python -m pip install --no-index --no-deps https://github.com/EwertonLealBR/toolturn-check/releases/download/v0.5.0/toolturn_check-0.5.0-py3-none-any.whl
+toolturn-check --help
+```
+
 ## Experimente sem internet
 
 Escolha um arquivo em [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest) ou [baixe o código atual](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).
 
 - **ZIP** com os exemplos, 33 conversas e testes para Python, Node e Go. Extraia e abra a pasta deste README. Rode `python toolturn.py openai examples/parallel.json --at-most 2` ou `node check-windows.mjs`. A demonstração em Node detecta um corte que separa chamadas paralelas das respostas.
-- **Wheel do Python** com a biblioteca, as funções de teste e o comando de terminal. Em um ambiente virtual, rode `python -m pip install --no-index --no-deps ./toolturn_check-0.4.0-py3-none-any.whl` na pasta do download. Confira a instalação com `toolturn-check --help`.
+- **Wheel do Python** com a biblioteca, as funções de teste e o comando de terminal. Rode `python -m pip install --no-index --no-deps ./toolturn_check-0.5.0-py3-none-any.whl` na pasta do download.
 
 ### Teste seu próprio código em Python
 
@@ -79,7 +88,7 @@ Depois das chamadas A e B, chegam duas cópias idênticas da resposta de B. Canc
 
 Na raiz do repositório, rode `python -m unittest test_repair` para testar o exemplo. Para testar seu código, importe `verify_repair` de `toolturn_contracts` e chame `verify_repair(repair)`. O adaptador recebe uma lista de mensagens no formato OpenAI e devolve uma nova lista. Represente os cancelamentos sintéticos como respostas de ferramenta com conteúdo `[cancelled]`. Os seis casos locais também verificam se a entrada foi alterada e se uma segunda execução muda o resultado. O exemplo trata de chamadas encerradas e duplicatas idênticas. Nunca execute uma ferramenta de novo para preencher uma lacuna.
 
-No Node 18 ou superior, salve [check-windows.mjs](check-windows.mjs) e [pairing-cases.json](pairing-cases.json) juntos a partir do código atual. O ZIP da versão 0.4.0 é anterior a essa exportação. Importe a função no seu projeto sem iniciar o executor de testes.
+No Node 18 ou superior, mantenha juntos [check-windows.mjs](check-windows.mjs) e [pairing-cases.json](pairing-cases.json) do código-fonte ou do ZIP 0.5.0. Importe a função no seu projeto sem iniciar o executor de testes.
 
 ```js
 import { verifyRepair } from './check-windows.mjs';
@@ -176,7 +185,7 @@ def compactar(mensagens):
 
 ## Resuma um trecho no meio da conversa
 
-Na cópia do código-fonte, use `check(mensagens, "openai").expand_range(inicio, fim)` **antes** de editar. Se duas rodadas usarem o mesmo ID, remover o primeiro resultado e a segunda chamada pode associar a resposta nova à chamada antiga. A verificação de pares depois da edição pode aceitar essa troca.
+A partir da versão 0.5.0, use `check(mensagens, "openai").expand_range(inicio, fim)` **antes** de editar. Se duas rodadas usarem o mesmo ID, remover o primeiro resultado e a segunda chamada pode associar a resposta nova à chamada antiga. A verificação de pares depois da edição pode aceitar essa troca.
 
 Nos dois formatos, `expand_range(1, 4)` devolve `(0, 5)` neste [exemplo com cinco mensagens](test_toolturn.py).
 
