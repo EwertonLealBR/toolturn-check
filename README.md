@@ -8,12 +8,21 @@
 
 Change the message limit and copy the test JSON. For a valid history, `cut.simple`, `cut.atMost` and `cut.atLeast` are zero-based start indices in `request.messages`. For example, `messages.slice(cut.atMost)` keeps the longest intact suffix within the limit. A broken history has findings and no cut. The page loads only synthetic examples from this repository.
 
+### Install in a Python test environment
+
+Run these commands in a virtual environment. Only the download needs a connection. The [release notes](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.5.0) include a hash-pinned line for a test requirements file.
+
+```sh
+python -m pip install --no-index --no-deps https://github.com/EwertonLealBR/toolturn-check/releases/download/v0.5.0/toolturn_check-0.5.0-py3-none-any.whl
+toolturn-check --help
+```
+
 ### Try it offline
 
-Choose an asset from [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest) or [download the current source](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).
+Download an asset from [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest) or [get the current source](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).
 
 - **ZIP** with the examples, 33 conversations and tests for Python, Node and Go. Extract it and open the folder containing this README. Try `python toolturn.py openai examples/parallel.json --at-most 2` or `node check-windows.mjs`. The Node demo catches a cut through a parallel batch.
-- **Python wheel** for the library, test helpers and CLI. In a virtual environment, run `python -m pip install --no-index --no-deps ./toolturn_check-0.4.0-py3-none-any.whl` from the download folder. Check the installation with `toolturn-check --help`.
+- **Python wheel** for the library, test helpers and CLI. Run `python -m pip install --no-index --no-deps ./toolturn_check-0.5.0-py3-none-any.whl` in the download folder.
 
 ### Check your own Python code
 
@@ -79,7 +88,7 @@ After calls A and B, two identical copies of B arrive. Cancelling both calls wou
 
 Run `python -m unittest test_repair` from a checkout to test the example. To test your own code, call `verify_repair(repair)` from `toolturn_contracts`. Your adapter takes an OpenAI-style message list and returns a new list. Represent synthetic cancellations as tool results with content `[cancelled]`. The six offline cases also check input mutation and whether a second pass changes the output. This policy assumes completed calls and identical duplicates. Never rerun tools to fill gaps.
 
-On Node 18+, save [check-windows.mjs](check-windows.mjs) and [pairing-cases.json](pairing-cases.json) together from the current source. The v0.4.0 ZIP predates this export. Import the helper in your project without starting a test runner.
+On Node 18+, keep [check-windows.mjs](check-windows.mjs) and [pairing-cases.json](pairing-cases.json) together from the source or the 0.5.0 ZIP. Import the helper in your project without starting a test runner.
 
 ```js
 import { verifyRepair } from './check-windows.mjs';
@@ -188,7 +197,7 @@ Pass an array of messages or a request object with `messages`. The function neve
 
 ### Summarize the middle of a conversation
 
-In a source checkout, call `check(messages, "openai").expand_range(start, stop)` **before** editing. If two rounds reuse a call ID, cutting out the first result and the second call can silently attach the newer answer to the older call. A pairing check after the edit can pass.
+With toolturn-check 0.5.0 or later, call `check(messages, "openai").expand_range(start, stop)` **before** editing. If two rounds reuse a call ID, cutting out the first result and the second call can silently attach the newer answer to the older call. A pairing check after the edit can pass.
 
 `expand_range(1, 4)` returns `(0, 5)` for this [five-message example](test_toolturn.py) in either format.
 
