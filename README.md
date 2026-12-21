@@ -10,10 +10,28 @@ Change the message limit and copy the test JSON. For a valid history, `cut.simpl
 
 ### Try it offline
 
-For all current examples, including Go, repair and active-turn tests, [download the main branch ZIP](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip) and open the extracted folder. For a fixed version, choose a file in [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest).
+Choose an asset from [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest) or [download the current source](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).
 
-- **ZIP** with the examples, 33 conversations and both test suites. Extract it and open the folder containing this README. Try `python toolturn.py openai examples/parallel.json --at-most 2` or `node check-windows.mjs`. The Node demo catches a cut through a parallel batch.
-- **Python wheel** for the library and CLI only. In a virtual environment, run `python -m pip install --no-index --no-deps ./toolturn_check-0.3.0-py3-none-any.whl` from the download folder. Check the installation with `toolturn-check --help`.
+- **ZIP** with the examples, 33 conversations and tests for Python, Node and Go. Extract it and open the folder containing this README. Try `python toolturn.py openai examples/parallel.json --at-most 2` or `node check-windows.mjs`. The Node demo catches a cut through a parallel batch.
+- **Python wheel** for the library, test helpers and CLI. In a virtual environment, run `python -m pip install --no-index --no-deps ./toolturn_check-0.4.0-py3-none-any.whl` from the download folder. Check the installation with `toolturn-check --help`.
+
+### Check your own Python code
+
+The wheel includes three offline checks. Import them in your tests without copying files from this repository. Each raises `AssertionError` on the first mismatch. This example keeps the latest plain question and its tool rounds in the synthetic messages.
+
+```python
+from toolturn_contracts import verify_active_turn
+
+def current_turn(messages):
+    start = max(i for i, m in enumerate(messages)
+                if m["role"] == "user" and isinstance(m["content"], str))
+    return messages[start:]
+
+for provider in ("openai", "anthropic"):
+    verify_active_turn(current_turn, provider)
+```
+
+Replace `current_turn` with your function. Try `lambda messages: messages[-1:]` to see a failure. See [toolturn_contracts.py](toolturn_contracts.py) for `verify_repair` and `verify_owners`. The examples below use files from the ZIP.
 
 ### Test another implementation without Python
 
@@ -53,13 +71,13 @@ Two more cases come from [the image ordering test](https://github.com/EwertonLea
 
 Yes. A question triggers lookup A, then lookup B. Dropping A and its result keeps B paired and the last message unchanged. This [ChatFlow design case](https://github.com/GustavoBaranda/chatflow-agent/issues/275#issuecomment-7909168595) needs a separate check for the entire current turn.
 
-Run `python -m unittest test_active_turn` from the main branch. In [the example](test_active_turn.py), replace `latest` in `verify_active_turn(latest, provider)` with your function. It receives a message list and should return just the latest question and all its tool rounds without mutating the input. The 12 cases per provider use plain questions and separate result messages. If a Claude message mixes results and a new question, use your application's turn boundaries. Handle system prompts separately.
+Run `python -m unittest test_active_turn` from the extracted ZIP. In [the example](test_active_turn.py), replace `latest` in `verify_active_turn(latest, provider)` with your function. It receives a message list and should return just the latest question and all its tool rounds without mutating the input. The 12 cases per provider use plain questions and separate result messages. If a Claude message mixes results and a new question, use your application's turn boundaries. Handle system prompts separately.
 
 ### Does a repair keep the real result?
 
 After calls A and B, two identical copies of B arrive. Cancelling both calls would pass a pairing check but lose B. The [repair example](test_repair.py) checks that B survives exactly once and only A gets a cancellation. See the [parallel case in Deep Agents JS](https://github.com/langchain-ai/deepagentsjs/issues/1166#issuecomment-7908120213).
 
-Run `python -m unittest test_repair` from a checkout to test the example. To test your own code, call `verify_repair(repair)` from `test_repair`. Your adapter takes an OpenAI-style message list and returns a new list. Represent synthetic cancellations as tool results with content `[cancelled]`. The six offline cases also check input mutation and whether a second pass changes the output. This policy assumes completed calls and identical duplicates. Never rerun tools to fill gaps.
+Run `python -m unittest test_repair` from a checkout to test the example. To test your own code, call `verify_repair(repair)` from `toolturn_contracts`. Your adapter takes an OpenAI-style message list and returns a new list. Represent synthetic cancellations as tool results with content `[cancelled]`. The six offline cases also check input mutation and whether a second pass changes the output. This policy assumes completed calls and identical duplicates. Never rerun tools to fill gaps.
 
 In Node 18+, run `node --test examples/repair.test.mjs` (or `node --test` from the repository root) for an offline JavaScript check with no packages or SDK. The [Node repair example](examples/repair.test.mjs) reads `openai-duplicate-result` and `openai-parallel-reversed` from [pairing-cases.json](pairing-cases.json) and exposes `verifyRepair(repair)` for an `async repair(messages)` callback—replace the stub callback in the file or pass your own callback to `verifyRepair`.
 
@@ -67,7 +85,7 @@ In Node 18+, run `node --test examples/repair.test.mjs` (or `node --test` from t
 
 Four calls reuse one ID. An earlier completed pair changes where a late result lands, and one real output disappears. [The DeerFlow example](https://github.com/bytedance/deer-flow/pull/9132#issuecomment-7912368220) has just one complete match.
 
-Run `python -m unittest test_result_owners` from the checkout. To check your own summarizer, import `verify_owners` from [test_result_owners](test_result_owners.py) and call `verify_owners(assign)`. Your callback receives two lists of `(position, name)` pairs, calls first and results second. Return a list of call positions in result order. For example, calls `[(0, "read"), (1, "search")]` and results `[(2, None), (3, "read")]` require `[1, 0]`.
+Run `python -m unittest test_result_owners` from the checkout. To check your own summarizer, import `verify_owners` from [toolturn_contracts](toolturn_contracts.py) and call `verify_owners(assign)`. Your callback receives two lists of `(position, name)` pairs, calls first and results second. Return a list of call positions in result order. For example, calls `[(0, "read"), (1, "search")]` and results `[(2, None), (3, "read")]` require `[1, 0]`.
 
 The 1,664 synthetic cases assume one stored result per call, possibly delayed, with an optional name. Every result follows its call. Ambiguous histories, duplicates and interrupted calls are excluded. This checks stored history before rendering a summary. The CLI still checks synchronous messages.
 

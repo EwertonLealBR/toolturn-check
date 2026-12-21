@@ -6,52 +6,10 @@ duplicate. This is a storage example, not a provider message format.
 """
 
 import unittest
-from itertools import combinations, permutations, product
 
-NAMES = ("read", "search")
-
-
-def assignments(calls, results):
-    """Enumerate complete matches only for these tiny fixtures (at most 4!)."""
-    if len(calls) != len(results):
-        return
-    for order in permutations(calls):
-        if all(start < end and (name is None or name == tool)
-               for (start, tool), (end, name) in zip(order, results)):
-            yield [start for start, _ in order]
-
-
-def unique_cases():
-    for n in range(1, 5):
-        for positions in combinations(range(2 * n), n):
-            # A prefix with more results than calls cannot have a full match.
-            if any(pos > 2 * i for i, pos in enumerate(positions)):
-                continue
-            ends = [p for p in range(2 * n) if p not in positions]
-            for tools in product(NAMES, repeat=n):
-                calls = list(zip(positions, tools))
-                for names in product((*NAMES, None), repeat=n):
-                    results = list(zip(ends, names))
-                    matches = assignments(calls, results)
-                    first = next(matches, None)
-                    if first is not None and next(matches, None) is None:
-                        yield calls, results, first
-
-
-def verify_owners(assign):
-    """Pass two lists of (position, name). Expect call positions in result order."""
-    checked = 0
-    for calls, results, expected in unique_cases():
-        left, right = calls.copy(), results.copy()
-        actual = assign(left, right)
-        label = f"calls={calls} results={results}"
-        if left != calls or right != results:
-            raise AssertionError(f"{label}: mutated input")
-        if (not isinstance(actual, list) or any(type(i) is not int for i in actual)
-                or actual != expected):
-            raise AssertionError(f"{label}: expected owners {expected}")
-        checked += 1
-    return checked
+from toolturn_contracts import (
+    _assignments as assignments, _unique_cases as unique_cases, verify_owners,
+)
 
 
 class ResultOwners(unittest.TestCase):
