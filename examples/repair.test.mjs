@@ -57,8 +57,10 @@ export async function verifyRepair(repair) {
     'openai-duplicate-result: expected original B result and [cancelled] A result in either order',
   );
 
-  const pass2 = await runClean(repair, repaired, 'openai-duplicate-result pass 2');
-  assert.deepEqual(pass2, repaired, 'openai-duplicate-result pass 2: unstable repair');
+  // The callback may reuse its output buffer on the next call.
+  const snapshot = structuredClone(repaired);
+  const pass2 = await runClean(repair, snapshot, 'openai-duplicate-result pass 2');
+  assert.deepEqual(pass2, snapshot, 'openai-duplicate-result pass 2: unstable repair');
 
   // Control fixture: valid (B, A) parallel results and the final assistant reply survive unchanged.
   const controlRepaired = await runClean(repair, controlOriginal, 'openai-parallel-reversed');
@@ -120,6 +122,33 @@ test('catches replacing B content even when tool_call_id stays B', async () => {
   await assert.rejects(
     () => verifyRepair(overwriteB),
     /openai-duplicate-result: expected original B result/,
+  );
+});
+
+test('checks the second pass against a snapshot even if the callback reuses its output array', async () => {
+  function reuseBuffer(change) {
+    const repair = makeStub(false);
+    const buffer = [];
+    return async messages => {
+      const output = await repair(messages);
+      buffer.splice(0, buffer.length, ...output);
+      if (messages[3]?.content === '[cancelled]') change(messages, buffer);
+      return buffer;
+    };
+  }
+
+  await verifyRepair(reuseBuffer(() => {}));
+  await assert.rejects(
+    () => verifyRepair(reuseBuffer((input, output) => { output[2].content = 'lost'; })),
+    /pass 2: unstable repair/,
+  );
+  // Both the input and the previous output now say "lost". Neither is a baseline.
+  await assert.rejects(
+    () => verifyRepair(reuseBuffer((input, output) => {
+      input[2].content = 'lost';
+      output[2].content = 'lost';
+    })),
+    /pass 2: mutated input/,
   );
 });
 
