@@ -10,10 +10,28 @@ Mude o limite de mensagens e copie o teste em JSON. Em históricos válidos, `cu
 
 ## Experimente sem internet
 
-Para obter todos os exemplos atuais, inclusive Go, reparo e preservação da pergunta atual, [baixe o ZIP da branch principal](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip) e abra a pasta extraída. Para usar uma versão fixa, escolha um arquivo em [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest).
+Escolha um arquivo em [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest) ou [baixe o código atual](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).
 
-- **ZIP** com os exemplos, 33 conversas e as duas suítes de testes. Extraia e abra a pasta deste README. Rode `python toolturn.py openai examples/parallel.json --at-most 2` ou `node check-windows.mjs`. A demonstração em Node detecta um corte que separa chamadas paralelas das respostas.
-- **Wheel do Python** com a biblioteca e a ferramenta de linha de comando. Em um ambiente virtual, rode `python -m pip install --no-index --no-deps ./toolturn_check-0.3.0-py3-none-any.whl` na pasta do download. Confira a instalação com `toolturn-check --help`.
+- **ZIP** com os exemplos, 33 conversas e testes para Python, Node e Go. Extraia e abra a pasta deste README. Rode `python toolturn.py openai examples/parallel.json --at-most 2` ou `node check-windows.mjs`. A demonstração em Node detecta um corte que separa chamadas paralelas das respostas.
+- **Wheel do Python** com a biblioteca, as funções de teste e o comando de terminal. Em um ambiente virtual, rode `python -m pip install --no-index --no-deps ./toolturn_check-0.4.0-py3-none-any.whl` na pasta do download. Confira a instalação com `toolturn-check --help`.
+
+### Teste seu próprio código em Python
+
+O pacote inclui três verificações locais. Importe as funções nos seus testes sem copiar arquivos do repositório. Cada uma lança `AssertionError` na primeira divergência. Este exemplo preserva a última pergunta em texto simples e suas rodadas de ferramentas nas mensagens sintéticas.
+
+```python
+from toolturn_contracts import verify_active_turn
+
+def current_turn(messages):
+    start = max(i for i, m in enumerate(messages)
+                if m["role"] == "user" and isinstance(m["content"], str))
+    return messages[start:]
+
+for provider in ("openai", "anthropic"):
+    verify_active_turn(current_turn, provider)
+```
+
+Substitua `current_turn` pela sua função. Experimente `lambda messages: messages[-1:]` para ver uma falha. Consulte [toolturn_contracts.py](toolturn_contracts.py) para usar `verify_repair` e `verify_owners`. Os exemplos abaixo usam os arquivos do ZIP.
 
 ## Teste outra implementação sem Python
 
@@ -53,13 +71,13 @@ Dois casos vêm do [teste de ordem da imagem](https://github.com/EwertonLealBR/t
 
 Sim. Uma pergunta exige uma consulta A e depois uma consulta B. Apagar A e sua resposta mantém o par B completo e a última mensagem intacta. Esse [caso discutido no ChatFlow](https://github.com/GustavoBaranda/chatflow-agent/issues/275#issuecomment-7909168595) exige conferir tudo o que aconteceu desde a pergunta atual.
 
-Rode `python -m unittest test_active_turn` na branch principal. No [exemplo](test_active_turn.py), substitua `latest` em `verify_active_turn(latest, provider)` pela sua função. Ela recebe uma lista de mensagens e deve devolver apenas a última pergunta e todas as rodadas de ferramentas dessa pergunta, sem alterar a entrada. Os 12 casos por provedor usam perguntas em texto simples e mensagens de resultado separadas. Quando o Claude reúne resultados e uma nova pergunta na mesma mensagem, use os limites de turno do seu aplicativo. Trate as instruções de sistema à parte.
+Rode `python -m unittest test_active_turn` na pasta extraída do ZIP. No [exemplo](test_active_turn.py), substitua `latest` em `verify_active_turn(latest, provider)` pela sua função. Ela recebe uma lista de mensagens e deve devolver apenas a última pergunta e todas as rodadas de ferramentas dessa pergunta, sem alterar a entrada. Os 12 casos por provedor usam perguntas em texto simples e mensagens de resultado separadas. Quando o Claude reúne resultados e uma nova pergunta na mesma mensagem, use os limites de turno do seu aplicativo. Trate as instruções de sistema à parte.
 
 ## O reparo preserva a resposta verdadeira?
 
 Depois das chamadas A e B, chegam duas cópias idênticas da resposta de B. Cancelar as duas chamadas passaria na validação de pares, mas apagaria a resposta de B. O [exemplo de reparo](test_repair.py) exige que uma cópia de B seja preservada e que só A receba o cancelamento. Veja o [caso paralelo no Deep Agents JS](https://github.com/langchain-ai/deepagentsjs/issues/1166#issuecomment-7908120213).
 
-Na raiz do repositório, rode `python -m unittest test_repair` para testar o exemplo. Para testar seu código, importe `verify_repair` de `test_repair` e chame `verify_repair(repair)`. O adaptador recebe uma lista de mensagens no formato OpenAI e devolve uma nova lista. Represente os cancelamentos sintéticos como respostas de ferramenta com conteúdo `[cancelled]`. Os seis casos locais também verificam se a entrada foi alterada e se uma segunda execução muda o resultado. O exemplo trata de chamadas encerradas e duplicatas idênticas. Nunca execute uma ferramenta de novo para preencher uma lacuna.
+Na raiz do repositório, rode `python -m unittest test_repair` para testar o exemplo. Para testar seu código, importe `verify_repair` de `toolturn_contracts` e chame `verify_repair(repair)`. O adaptador recebe uma lista de mensagens no formato OpenAI e devolve uma nova lista. Represente os cancelamentos sintéticos como respostas de ferramenta com conteúdo `[cancelled]`. Os seis casos locais também verificam se a entrada foi alterada e se uma segunda execução muda o resultado. O exemplo trata de chamadas encerradas e duplicatas idênticas. Nunca execute uma ferramenta de novo para preencher uma lacuna.
 
 No Node 18 ou superior, rode `node --test examples/repair.test.mjs` (ou `node --test` na raiz do repositório) para rodar uma verificação local em JavaScript sem pacotes extras nem SDK. O [exemplo de reparo em Node](examples/repair.test.mjs) lê `openai-duplicate-result` e `openai-parallel-reversed` de [pairing-cases.json](pairing-cases.json) e expõe `verifyRepair(repair)` para uma função `async repair(messages)` — substitua o stub de exemplo no arquivo ou passe sua própria função para `verifyRepair`.
 
@@ -67,7 +85,7 @@ No Node 18 ou superior, rode `node --test examples/repair.test.mjs` (ou `node --
 
 Quatro chamadas reutilizam o mesmo ID. Um par anterior já concluído muda o destino de uma resposta atrasada e um resultado real desaparece. O [exemplo do DeerFlow](https://github.com/bytedance/deer-flow/pull/9132#issuecomment-7912368220) só admite uma associação completa.
 
-Na raiz do projeto, rode `python -m unittest test_result_owners`. Para conferir seu próprio resumidor, importe `verify_owners` de [test_result_owners](test_result_owners.py) e chame `verify_owners(assign)`. Sua função recebe duas listas de pares `(posição, nome)`, primeiro as chamadas e depois as respostas. Devolva uma lista com as posições das chamadas na ordem das respostas. Por exemplo, as chamadas `[(0, "read"), (1, "search")]` e as respostas `[(2, None), (3, "read")]` exigem `[1, 0]`.
+Na raiz do projeto, rode `python -m unittest test_result_owners`. Para conferir seu próprio resumidor, importe `verify_owners` de [toolturn_contracts](toolturn_contracts.py) e chame `verify_owners(assign)`. Sua função recebe duas listas de pares `(posição, nome)`, primeiro as chamadas e depois as respostas. Devolva uma lista com as posições das chamadas na ordem das respostas. Por exemplo, as chamadas `[(0, "read"), (1, "search")]` e as respostas `[(2, None), (3, "read")]` exigem `[1, 0]`.
 
 Os 1.664 casos sintéticos pressupõem uma resposta armazenada por chamada, possivelmente atrasada, com nome opcional. Cada resposta vem depois de sua chamada. Ficam de fora históricos ambíguos, duplicatas e chamadas interrompidas. Este teste confere o histórico armazenado antes de montar o resumo. A CLI continua verificando mensagens síncronas.
 
