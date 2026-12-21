@@ -10,7 +10,7 @@ Mude o limite de mensagens e copie o teste em JSON. Em históricos válidos, `cu
 
 ## Experimente sem internet
 
-Escolha um arquivo em [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest).
+Para obter todos os exemplos atuais, inclusive Go, reparo e preservação da pergunta atual, [baixe o ZIP da branch principal](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip) e abra a pasta extraída. Para usar uma versão fixa, escolha um arquivo em [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest).
 
 - **ZIP** com os exemplos, 33 conversas e as duas suítes de testes. Extraia e abra a pasta deste README. Rode `python toolturn.py openai examples/parallel.json --at-most 2` ou `node check-windows.mjs`. A demonstração em Node detecta um corte que separa chamadas paralelas das respostas.
 - **Wheel do Python** com a biblioteca e a ferramenta de linha de comando. Em um ambiente virtual, rode `python -m pip install --no-index --no-deps ./toolturn_check-0.3.0-py3-none-any.whl` na pasta do download. Confira a instalação com `toolturn-check --help`.
@@ -48,6 +48,12 @@ Passe `trim`, `accepts` ou ambos. Omita `provider` para testar os dois formatos.
 O caso de identificador repetido vem do [Pocket Agent](https://github.com/kiol4691/pocket-agent/pull/3). Os casos com conteúdo misto exercitam uma [questão de projeto do Frayproof](https://github.com/ImadC9/frayproof/issues/3). Todos usam exemplos inventados.
 
 Dois casos vêm do [teste de ordem da imagem](https://github.com/EwertonLealBR/toolturn-check/pull/3). Se a imagem ficar entre as duas respostas, a segunda estará fora de ordem em `/messages/1/content/2`. O conteúdo da imagem fica vazio porque o teste local verifica apenas o pareamento. No [teste de reutilização de ID](https://github.com/EwertonLealBR/toolturn-check/pull/4), o limite de cinco mensagens preserva a instrução de desenvolvedor no índice 2. Com quatro, o trecho começa no índice 3. Os três grupos usam o mesmo ID.
+
+## Uma rodada inteira pode sumir mesmo com os pares corretos?
+
+Sim. Uma pergunta exige uma consulta A e depois uma consulta B. Apagar A e sua resposta mantém o par B completo e a última mensagem intacta. Esse [caso discutido no ChatFlow](https://github.com/GustavoBaranda/chatflow-agent/issues/275#issuecomment-7909168595) exige conferir tudo o que aconteceu desde a pergunta atual.
+
+Rode `python -m unittest test_active_turn` na branch principal. No [exemplo](test_active_turn.py), substitua `latest` em `verify_active_turn(latest, provider)` pela sua função. Ela recebe uma lista de mensagens e deve devolver apenas a última pergunta e todas as rodadas de ferramentas dessa pergunta, sem alterar a entrada. Os 12 casos por provedor usam perguntas em texto simples e mensagens de resultado separadas. Quando o Claude reúne resultados e uma nova pergunta na mesma mensagem, use os limites de turno do seu aplicativo. Trate as instruções de sistema à parte.
 
 ## O reparo preserva a resposta verdadeira?
 
