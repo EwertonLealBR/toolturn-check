@@ -8,6 +8,8 @@ Ao encurtar o histórico de um agente, é fácil guardar a resposta de uma ferra
 
 Mude o limite de mensagens e copie o teste em JSON. Em históricos válidos, `cut.simple`, `cut.atMost` e `cut.atLeast` indicam índices iniciais em `request.messages`, contados a partir de zero. Por exemplo, `messages.slice(cut.atMost)` mantém o maior trecho final íntegro dentro do limite. Históricos com erro mostram os diagnósticos e ficam sem corte. A página usa apenas os exemplos fictícios do repositório.
 
+Para reproduzir um caso, abra **Testar este caso no terminal**. Baixe a entrada e execute o comando indicado na pasta do arquivo após instalar a ferramenta. **Copiar teste JSON** inclui os resultados esperados para testes. O comando lê apenas a entrada.
+
 ## Instale em um ambiente de testes Python
 
 Rode os comandos em um ambiente virtual. Só o download exige conexão. As [notas da versão](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.5.0) incluem uma linha com o hash do pacote para o arquivo de dependências de teste.

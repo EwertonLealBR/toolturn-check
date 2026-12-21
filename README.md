@@ -8,6 +8,8 @@
 
 Change the message limit and copy the test JSON. For a valid history, `cut.simple`, `cut.atMost` and `cut.atLeast` are zero-based start indices in `request.messages`. For example, `messages.slice(cut.atMost)` keeps the longest intact suffix within the limit. A broken history has findings and no cut. The page loads only synthetic examples from this repository.
 
+To replay a case, expand **Run this case in the terminal**. Download the request and use the displayed command in that folder after installing the CLI. **Copy test JSON** includes expected results for tests. The CLI reads only the request.
+
 ### Install in a Python test environment
 
 Run these commands in a virtual environment. Only the download needs a connection. The [release notes](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.5.0) include a hash-pinned line for a test requirements file.

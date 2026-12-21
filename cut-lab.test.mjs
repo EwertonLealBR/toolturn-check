@@ -1,10 +1,37 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { compare, label, selection } from './cut-lab.mjs';
+import { cliExample, compare, label, selection } from './cut-lab.mjs';
 
 const { cases } = JSON.parse(readFileSync(new URL('./pairing-cases.json', import.meta.url)));
 const first = cases.find(c => c.id === 'openai-parallel-reversed');
+
+test('the CLI download contains only the original request, even for invalid histories', () => {
+  for (const row of cases) {
+    const before = structuredClone(row);
+    for (let limit = 0; limit <= row.request.messages.length; limit++) {
+      const { filename, href, command } = cliExample(row, limit);
+      const prefix = 'data:application/json;charset=utf-8,';
+      assert.ok(href.startsWith(prefix));
+      assert.deepEqual(JSON.parse(decodeURIComponent(href.slice(prefix.length))), before.request);
+      assert.equal(filename, row.id + '.json');
+      const flag = row.findings.length ? '' : ' --at-most ' + limit;
+      assert.equal(command, 'toolturn-check ' + row.provider + ' ' + filename + flag + ' --json');
+    }
+    assert.deepEqual(row, before);
+  }
+});
+
+test('never interpolate untrusted names or limits into a shell command', () => {
+  for (const id of ['../other', 'two words', '-option', 'x;cmd', 'x\ny']) {
+    assert.throws(() => cliExample({ ...first, id }, 1));
+  }
+  assert.throws(() => cliExample({ ...first, provider: 'openai;cmd' }, 1));
+  assert.throws(() => cliExample(first, '2;cmd'));
+  const special = { ...first, request: { messages: [{ content: 'açúcar + 🌱 #&%?' }] } };
+  assert.deepEqual(JSON.parse(decodeURIComponent(cliExample(special, 1).href.split(',')[1])),
+                   special.request);
+});
 
 test('a two-message slice can leave a result without its call', () => {
   assert.deepEqual(compare(first, 2), { limit: 2, simple: 3, atMost: 4, atLeast: 1 });
