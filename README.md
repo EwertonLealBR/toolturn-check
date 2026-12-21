@@ -49,6 +49,12 @@ The duplicate-ID regression comes from [Pocket Agent](https://github.com/kiol469
 
 Two more cases come from [the image ordering test](https://github.com/EwertonLealBR/toolturn-check/pull/3). Move the image between the two results and the second result is out of place at `/messages/1/content/2`. The empty image payload is a placeholder for offline pairing tests. In [the reused ID test](https://github.com/EwertonLealBR/toolturn-check/pull/4), a cap of five keeps the developer message at index 2. A cap of four starts at index 3, even though all three batches use the same ID.
 
+### Does a repair keep the real result?
+
+After calls A and B, two identical copies of B arrive. Cancelling both calls would pass a pairing check but lose B. The [repair example](test_repair.py) checks that B survives exactly once and only A gets a cancellation. See the [parallel case in Deep Agents JS](https://github.com/langchain-ai/deepagentsjs/issues/1166#issuecomment-7908120213).
+
+Run `python -m unittest test_repair` from a checkout to test the example. To test your own code, call `verify_repair(repair)` from `test_repair`. Your adapter takes an OpenAI-style message list and returns a new list. Represent synthetic cancellations as tool results with content `[cancelled]`. The six offline cases also check input mutation and whether a second pass changes the output. This policy assumes completed calls and identical duplicates. Never rerun tools to fill gaps.
+
 ### Test a Go trimmer offline
 
 From the repository root, run `go test -v examples/window_test.go` (Go 1.21+, standard library only). The [example](examples/window_test.go) checks 43 windows across six valid OpenAI histories. The test passes when it catches a plain slice splitting a batch at `openai-parallel-reversed cap=2`.

@@ -49,6 +49,12 @@ O caso de identificador repetido vem do [Pocket Agent](https://github.com/kiol46
 
 Dois casos vêm do [teste de ordem da imagem](https://github.com/EwertonLealBR/toolturn-check/pull/3). Se a imagem ficar entre as duas respostas, a segunda estará fora de ordem em `/messages/1/content/2`. O conteúdo da imagem fica vazio porque o teste local verifica apenas o pareamento. No [teste de reutilização de ID](https://github.com/EwertonLealBR/toolturn-check/pull/4), o limite de cinco mensagens preserva a instrução de desenvolvedor no índice 2. Com quatro, o trecho começa no índice 3. Os três grupos usam o mesmo ID.
 
+## O reparo preserva a resposta verdadeira?
+
+Depois das chamadas A e B, chegam duas cópias idênticas da resposta de B. Cancelar as duas chamadas passaria na validação de pares, mas apagaria a resposta de B. O [exemplo de reparo](test_repair.py) exige que uma cópia de B seja preservada e que só A receba o cancelamento. Veja o [caso paralelo no Deep Agents JS](https://github.com/langchain-ai/deepagentsjs/issues/1166#issuecomment-7908120213).
+
+Na raiz do repositório, rode `python -m unittest test_repair` para testar o exemplo. Para testar seu código, importe `verify_repair` de `test_repair` e chame `verify_repair(repair)`. O adaptador recebe uma lista de mensagens no formato OpenAI e devolve uma nova lista. Represente os cancelamentos sintéticos como respostas de ferramenta com conteúdo `[cancelled]`. Os seis casos locais também verificam se a entrada foi alterada e se uma segunda execução muda o resultado. O exemplo trata de chamadas encerradas e duplicatas idênticas. Nunca execute uma ferramenta de novo para preencher uma lacuna.
+
 ## Teste o corte em Go sem rede
 
 Na raiz do repositório, execute `go test -v examples/window_test.go` (Go 1.21+, apenas a biblioteca padrão). O [exemplo](examples/window_test.go) verifica 43 janelas de seis históricos válidos da OpenAI. O teste passa quando detecta que um corte simples separa um lote em `openai-parallel-reversed cap=2`.
