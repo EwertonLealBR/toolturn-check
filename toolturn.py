@@ -1,4 +1,4 @@
-"""Check synchronous client tool turns and plan suffix cuts without exposing content."""
+"""Check synchronous client tool turns and plan cuts without exposing content."""
 from __future__ import annotations
 
 import argparse
@@ -51,6 +51,15 @@ class Report:
     def at_most(self, limit: int) -> int:
         """Start of the longest turn-safe suffix with at most limit messages."""
         return self._cut(limit, hard_limit=True)
+
+    def expand_range(self, start: int, stop: int) -> tuple[int, int]:
+        """Smallest whole-turn cover of a nonempty message slice [start, stop).
+
+        Inspect any added messages before summarizing or removing the slice.
+        """
+        if type(start) is not int or type(stop) is not int or not 0 <= start < stop <= self.messages:
+            raise ValueError("expected integer bounds with 0 <= start < stop <= messages")
+        return self.suffix(self.messages - start), self.at_most(self.messages - stop)
 
     def _cut(self, keep: int, *, hard_limit: bool) -> int:
         if self.findings:

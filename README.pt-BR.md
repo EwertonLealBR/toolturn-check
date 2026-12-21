@@ -174,6 +174,20 @@ def compactar(mensagens):
 
 `suffix(12)` mantém pelo menos 12 mensagens quando disponíveis e inclui a chamada se o corte cair dentro de um grupo. Com zero, a fatia é vazia. Preserve separadamente instruções de sistema, contexto inicial, limites de tokens e requisitos do provedor.
 
+## Resuma um trecho no meio da conversa
+
+Na cópia do código-fonte, use `check(mensagens, "openai").expand_range(inicio, fim)` **antes** de editar. Se duas rodadas usarem o mesmo ID, remover o primeiro resultado e a segunda chamada pode associar a resposta nova à chamada antiga. A verificação de pares depois da edição pode aceitar essa troca.
+
+Nos dois formatos, `expand_range(1, 4)` devolve `(0, 5)` neste [exemplo com cinco mensagens](test_toolturn.py).
+
+| Índice | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Mensagem | Chamada x | Resultado antigo | Confira de novo | Chamada x | Resultado novo |
+
+O intervalo devolvido é o menor que cobre o trecho pedido e mantém cada grupo completo. O índice final fica de fora. Revise as mensagens extras, inclusive textos que acompanham resultados do Claude. Se elas precisarem ficar, cancele a edição. A função não remove nada. Históricos inválidos e intervalos vazios, invertidos ou fora dos limites geram `ValueError`. Use índices inteiros do mesmo histórico sem alterações.
+
+## Códigos de saída e limites
+
 Códigos de saída são 0 para histórico sem problemas de pareamento, 1 para ocorrências e 2 para entrada inválida ou erro de uso. Rode `python -m unittest` para testar.
 
 O escopo cobre chamadas síncronas concluídas em Chat Completions e Anthropic Messages. Uma chamada em andamento aparece como pendente. Ficam fora do escopo chamadas assíncronas, ferramentas do servidor, Responses, deltas de streaming, logs brutos e validação completa da API. Os exemplos são fictícios.
