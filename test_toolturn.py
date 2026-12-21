@@ -26,6 +26,55 @@ def codes(data, provider="openai"):
 
 
 class TurnTests(unittest.TestCase):
+    def test_middle_cut_can_silently_swap_results(self):
+        for provider in ("openai", "anthropic"):
+            with self.subTest(provider=provider):
+                first = parallel("x", "x", provider)
+                second = parallel("x", "x", provider)
+                for batch, value in ((first, "old"), (second, "new")):
+                    if provider == "openai":
+                        batch[0]["content"] = value
+                    else:
+                        batch[0]["content"][0]["input"] = {"query": value}
+                    result = batch[1] if provider == "openai" else batch[1]["content"][0]
+                    result["content"] = value
+                question = {"role": "user", "content": "Check again."}
+                rows = first + [question] + second
+                # Removing [1, 4) attaches the new result to the old call.
+                self.assertNotEqual(first[1], second[1])
+                self.assertFalse(check(rows[:1] + rows[4:], provider).findings)
+                report = check(rows, provider)
+                self.assertEqual(report.expand_range(1, 4), (0, 5))
+                self.assertEqual(report.expand_range(1, 2), (0, 2))
+                self.assertEqual(report.expand_range(2, 3), (2, 3))
+
+    def test_smallest_cover_preserves_both_edges(self):
+        for provider in ("openai", "anthropic"):
+            plain = [{"role": "user", "content": "lookup"}]
+            rows = plain + parallel("ab", "ba", provider) + parallel("a", "a", provider) + plain
+            before = copy.deepcopy(rows)
+            report = check(rows, provider)
+            # Check each side separately so reused IDs cannot mask a bad cut.
+            legal = [i for i in range(len(rows) + 1)
+                     if not codes(rows[:i], provider) and not codes(rows[i:], provider)]
+            for start, stop in itertools.combinations(range(len(rows) + 1), 2):
+                with self.subTest(provider=provider, start=start, stop=stop):
+                    expected = max(i for i in legal if i <= start), min(i for i in legal if i >= stop)
+                    lo, hi = report.expand_range(start, stop)
+                    self.assertEqual((lo, hi), expected)
+                    self.assertEqual(report.expand_range(lo, hi), expected)
+                    self.assertFalse(codes(rows[lo:hi], provider))
+                    self.assertFalse(codes(rows[:lo] + rows[hi:], provider))
+            self.assertEqual(rows, before)
+
+    def test_range_rejects_bad_input_before_planning(self):
+        report = check(parallel("a", "a"), "openai")
+        for bounds in ((-1, 1), (0, 3), (1, 1), (2, 1), (False, 1), (0, True), (0.0, 2), (1, None)):
+            with self.subTest(bounds=bounds), self.assertRaises(ValueError):
+                report.expand_range(*bounds)
+        with self.assertRaises(ValueError):
+            check(parallel("a", ""), "openai").expand_range(0, 1)
+
     def test_hard_limit_matches_longest_valid_suffix(self):
         for provider in ("openai", "anthropic"):
             text = [{"role": "user", "content": "hi"}]

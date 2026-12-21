@@ -186,6 +186,18 @@ def keep_recent(messages, minimum=12):
 
 Pass an array of messages or a request object with `messages`. The function never mutates input. `Report.turns` records zero-based half-open ranges. `suffix(n)` is the latest legal start retaining at least `n` messages, capped at history size. Zero requests an empty suffix. Invalid histories have no plan. Check your token budget, leading user role, system instructions and conversational context separately. This library only protects tool pairs.
 
+### Summarize the middle of a conversation
+
+In a source checkout, call `check(messages, "openai").expand_range(start, stop)` **before** editing. If two rounds reuse a call ID, cutting out the first result and the second call can silently attach the newer answer to the older call. A pairing check after the edit can pass.
+
+`expand_range(1, 4)` returns `(0, 5)` for this [five-message example](test_toolturn.py) in either format.
+
+| Index | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Message | Call x | Old result | Check again | Call x | New result |
+
+The returned slice is the smallest one covering the request without splitting a tool exchange. The end is exclusive. Inspect any extra messages first, including text that shares a Claude message with a result. If they must stay, skip the edit. Nothing is removed automatically. Invalid histories and empty, reversed or out-of-bounds ranges raise `ValueError`. Use integer message indices from the same unmodified history.
+
 ### CI and privacy
 
 ```sh
