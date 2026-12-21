@@ -4,6 +4,10 @@
 
 **Which messages can I drop without leaving a tool result behind?** Check an outgoing OpenAI Chat Completions or Anthropic Messages history before replay. Plan a suffix cut that keeps parallel calls and results together. No API key or network needed.
 
+**[Compare cuts in the browser](https://ewertonlealbr.github.io/toolturn-check/#en/openai-parallel-reversed/2)** · [Try a Claude follow-up that disappears](https://ewertonlealbr.github.io/toolturn-check/#en/anthropic-with-followup-BA/1)
+
+Change the message limit and copy the test JSON. For a valid history, `cut.simple`, `cut.atMost` and `cut.atLeast` are zero-based start indices in `request.messages`. For example, `messages.slice(cut.atMost)` keeps the longest intact suffix within the limit. A broken history has findings and no cut. The page loads only synthetic examples from this repository.
+
 ### Try it offline
 
 Choose a file in [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest).

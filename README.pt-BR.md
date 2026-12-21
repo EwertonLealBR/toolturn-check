@@ -4,6 +4,10 @@
 
 Ao encurtar o histórico de um agente, é fácil guardar a resposta de uma ferramenta e apagar a chamada correspondente. A ferramenta identifica esse corte antes de enviar a conversa para o modelo. Tudo roda localmente.
 
+**[Compare os cortes no navegador](https://ewertonlealbr.github.io/toolturn-check/#pt/openai-parallel-reversed/2)** · [Veja quando a pergunta seguinte some no Claude](https://ewertonlealbr.github.io/toolturn-check/#pt/anthropic-with-followup-BA/1)
+
+Mude o limite de mensagens e copie o teste em JSON. Em históricos válidos, `cut.simple`, `cut.atMost` e `cut.atLeast` indicam índices iniciais em `request.messages`, contados a partir de zero. Por exemplo, `messages.slice(cut.atMost)` mantém o maior trecho final íntegro dentro do limite. Históricos com erro mostram os diagnósticos e ficam sem corte. A página usa apenas os exemplos fictícios do repositório.
+
 ## Experimente sem internet
 
 Escolha um arquivo em [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest).
