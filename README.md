@@ -63,6 +63,14 @@ Run `python -m unittest test_repair` from a checkout to test the example. To tes
 
 In Node 18+, run `node --test examples/repair.test.mjs` (or `node --test` from the repository root) for an offline JavaScript check with no packages or SDK. The [Node repair example](examples/repair.test.mjs) reads `openai-duplicate-result` and `openai-parallel-reversed` from [pairing-cases.json](pairing-cases.json) and exposes `verifyRepair(repair)` for an `async repair(messages)` callback—replace the stub callback in the file or pass your own callback to `verifyRepair`.
 
+### Can a summary put a result under the wrong call?
+
+Four calls reuse one ID. An earlier completed pair changes where a late result lands, and one real output disappears. [The DeerFlow example](https://github.com/bytedance/deer-flow/pull/9132#issuecomment-7912368220) has just one complete match.
+
+Run `python -m unittest test_result_owners` from the checkout. To check your own summarizer, import `verify_owners` from [test_result_owners](test_result_owners.py) and call `verify_owners(assign)`. Your callback receives two lists of `(position, name)` pairs, calls first and results second. Return a list of call positions in result order. For example, calls `[(0, "read"), (1, "search")]` and results `[(2, None), (3, "read")]` require `[1, 0]`.
+
+The 1,664 synthetic cases assume one stored result per call, possibly delayed, with an optional name. Every result follows its call. Ambiguous histories, duplicates and interrupted calls are excluded. This checks stored history before rendering a summary. The CLI still checks synchronous messages.
+
 ### Test a Go trimmer offline
 
 From the repository root, run `go test -v examples/window_test.go` (Go 1.21+, standard library only). The [example](examples/window_test.go) checks 43 windows across six valid OpenAI histories. The test passes when it catches a plain slice splitting a batch at `openai-parallel-reversed cap=2`.
