@@ -63,6 +63,14 @@ Na raiz do repositório, rode `python -m unittest test_repair` para testar o exe
 
 No Node 18 ou superior, rode `node --test examples/repair.test.mjs` (ou `node --test` na raiz do repositório) para rodar uma verificação local em JavaScript sem pacotes extras nem SDK. O [exemplo de reparo em Node](examples/repair.test.mjs) lê `openai-duplicate-result` e `openai-parallel-reversed` de [pairing-cases.json](pairing-cases.json) e expõe `verifyRepair(repair)` para uma função `async repair(messages)` — substitua o stub de exemplo no arquivo ou passe sua própria função para `verifyRepair`.
 
+## Um resumo pode atribuir uma resposta à chamada errada?
+
+Quatro chamadas reutilizam o mesmo ID. Um par anterior já concluído muda o destino de uma resposta atrasada e um resultado real desaparece. O [exemplo do DeerFlow](https://github.com/bytedance/deer-flow/pull/9132#issuecomment-7912368220) só admite uma associação completa.
+
+Na raiz do projeto, rode `python -m unittest test_result_owners`. Para conferir seu próprio resumidor, importe `verify_owners` de [test_result_owners](test_result_owners.py) e chame `verify_owners(assign)`. Sua função recebe duas listas de pares `(posição, nome)`, primeiro as chamadas e depois as respostas. Devolva uma lista com as posições das chamadas na ordem das respostas. Por exemplo, as chamadas `[(0, "read"), (1, "search")]` e as respostas `[(2, None), (3, "read")]` exigem `[1, 0]`.
+
+Os 1.664 casos sintéticos pressupõem uma resposta armazenada por chamada, possivelmente atrasada, com nome opcional. Cada resposta vem depois de sua chamada. Ficam de fora históricos ambíguos, duplicatas e chamadas interrompidas. Este teste confere o histórico armazenado antes de montar o resumo. A CLI continua verificando mensagens síncronas.
+
 ## Teste o corte em Go sem rede
 
 Na raiz do repositório, execute `go test -v examples/window_test.go` (Go 1.21+, apenas a biblioteca padrão). O [exemplo](examples/window_test.go) verifica 43 janelas de seis históricos válidos da OpenAI. O teste passa quando detecta que um corte simples separa um lote em `openai-parallel-reversed cap=2`.
