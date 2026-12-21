@@ -10,23 +10,23 @@ Change the message limit and copy the test JSON. For a valid history, `cut.simpl
 
 ### Install in a Python test environment
 
-Run these commands in a virtual environment. Only the download needs a connection. The [release notes](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.5.0) include a hash-pinned line for a test requirements file.
+In a virtual environment, open the folder containing the preview wheel. Stable version 0.5.0 does not include `verify_turn_transform`.
 
 ```sh
-python -m pip install --no-index --no-deps https://github.com/EwertonLealBR/toolturn-check/releases/download/v0.5.0/toolturn_check-0.5.0-py3-none-any.whl
+python -m pip install --no-index --no-deps ./toolturn_check-0.6.0rc1-py3-none-any.whl
 toolturn-check --help
 ```
 
 ### Try it offline
 
-Download an asset from [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest) or [get the current source](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).
+Use the preview ZIP for the examples on this page. Previous versions are on [Releases](https://github.com/EwertonLealBR/toolturn-check/releases).
 
 - **ZIP** with the examples, 33 conversations and tests for Python, Node and Go. Extract it and open the folder containing this README. Try `python toolturn.py openai examples/parallel.json --at-most 2` or `node check-windows.mjs`. The Node demo catches a cut through a parallel batch.
-- **Python wheel** for the library, test helpers and CLI. Run `python -m pip install --no-index --no-deps ./toolturn_check-0.5.0-py3-none-any.whl` in the download folder.
+- **Python wheel** for the library, test helpers and CLI. Run `python -m pip install --no-index --no-deps ./toolturn_check-0.6.0rc1-py3-none-any.whl` in the download folder.
 
 ### Check your own Python code
 
-The wheel includes three offline checks. Import them in your tests without copying files from this repository. Each raises `AssertionError` on the first mismatch. This example keeps the latest plain question and its tool rounds in the synthetic messages.
+The wheel includes four offline checks. Import them in your tests without copying files from this repository. Each raises `AssertionError` on the first mismatch. This example keeps the latest plain question and its tool rounds in the synthetic messages.
 
 ```python
 from toolturn_contracts import verify_active_turn
@@ -81,6 +81,28 @@ Two more cases come from [the image ordering test](https://github.com/EwertonLea
 Yes. A question triggers lookup A, then lookup B. Dropping A and its result keeps B paired and the last message unchanged. This [ChatFlow design case](https://github.com/GustavoBaranda/chatflow-agent/issues/275#issuecomment-7909168595) needs a separate check for the entire current turn.
 
 Run `python -m unittest test_active_turn` from the extracted ZIP. In [the example](test_active_turn.py), replace `latest` in `verify_active_turn(latest, provider)` with your function. It receives a message list and should return just the latest question and all its tool rounds without mutating the input. The 12 cases per provider use plain questions and separate result messages. If a Claude message mixes results and a new question, use your application's turn boundaries. Handle system prompts separately.
+
+### Can I keep the system message and trim an older turn?
+
+Test a synchronous transform on your application's own messages. Mark real user questions before provider conversion. A Claude tool result can also have role `user`.
+
+```python
+from toolturn_contracts import verify_turn_transform
+
+history = [("system", "policy"), ("question", "old"), ("reply", "done"),
+           ("question", "compare"), ("call", "A"), ("result", "A"),
+           ("call", "B"), ("result", "B")]
+
+def trim(messages):
+    return messages[:1] + messages[3:]
+
+result = verify_turn_transform(trim, history, is_user=lambda m: m[0] == "question")
+assert result == history[:1] + history[3:]
+```
+
+Try returning `messages[:1] + messages[3:4] + messages[6:]`. B is paired, but the check raises `AssertionError` because A disappeared. The transform gets a deep copy of a non-empty list. Its result must be a non-empty list ending with the unchanged current turn. Without a question, the whole list must match. Use synthetic objects with value equality and deepcopy support. Check the retained prefix separately for system instructions, duplicates and orphan results.
+
+**Optional Pydantic AI example.** In a test environment with the wheel and `pydantic-ai-slim` 2.57.0 or 2.83.0 already installed, run `python examples/pydantic_history.py` from the ZIP. The [example](examples/pydantic_history.py) uses a simulated model and two local tools. The `control` case silently loses A. Both `drop` and `rewrite` catch the change before the third model call, even after resuming a simulated approval. Both tools have already run at that point. The check cannot undo their effects or tell you it is safe to retry.
 
 ### Does a repair keep the real result?
 

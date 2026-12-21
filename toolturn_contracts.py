@@ -1,7 +1,7 @@
 """Offline assertions for synchronous history adapters.
 
-Each verifier calls your implementation with fresh synthetic data and
-raises AssertionError on the first mismatch. No provider is contacted.
+Each verifier calls your implementation on test data and raises
+AssertionError on the first mismatch. No provider is contacted.
 """
 
 from copy import deepcopy
@@ -9,7 +9,31 @@ from itertools import combinations, permutations, product
 
 from toolturn import check
 
-__all__ = ["verify_active_turn", "verify_repair", "verify_owners"]
+__all__ = ["verify_active_turn", "verify_turn_transform", "verify_repair", "verify_owners"]
+
+
+def verify_turn_transform(candidate, history, *, is_user):
+    """Run a synchronous transform on a private copy of a non-empty list.
+
+    Identify real questions on the application's messages before conversion
+    to a provider format. With no question, require the entire list unchanged.
+    Return the transformed list for further checks, e.g. earlier tool pairs.
+    Messages must support deepcopy and value equality.
+    """
+    if not isinstance(history, list) or not history:
+        raise ValueError("expected a non-empty history list")
+    start = next((i for i in reversed(range(len(history))) if is_user(history[i])), None)
+    result = candidate(deepcopy(history))
+    if not isinstance(result, list) or not result:
+        raise AssertionError("expected a non-empty result list")
+    if start is None:
+        if result != history:
+            raise AssertionError("expected unchanged history without a user question")
+    else:
+        active = history[start:]
+        if result[-len(active):] != active:
+            raise AssertionError("expected unchanged active turn at the end")
+    return result
 
 
 def _batch(provider, ids):
