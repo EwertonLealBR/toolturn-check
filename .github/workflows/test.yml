@@ -21,3 +21,19 @@ jobs:
         with:
           python-version: ${{ matrix.version }}
       - run: python -m unittest discover -v
+
+  examples:
+    name: Node and Go examples
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the browser lab and Node adapter
+        run: node --test
+      - name: Test the Go trimmer example
+        run: go test -v examples/window_test.go
+        env:
+          GOTOOLCHAIN: local
+          GOPROXY: 'off'
