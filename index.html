@@ -59,6 +59,9 @@ td{text-align:center;color:#899ab0}
 .legend{font-size:14px;color:var(--muted);padding-bottom:18px}
 #issues{font:15px/1.6 var(--mono);overflow-wrap:anywhere;padding-left:22px}
 details{margin-top:18px}
+#request{display:inline-flex;align-items:center;min-height:44px;overflow-wrap:anywhere}
+#command{user-select:all}
+#expected{color:var(--muted)}
 summary{cursor:pointer;min-height:44px;line-height:1.6;color:var(--safe);padding:9px 0}
 pre{overflow:auto;max-height:350px;padding:16px;border:1px solid var(--line);background:#0b101a;font:14px/1.55 var(--mono);border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}
 #copy{background:var(--safe);color:#102528;font-weight:650;border-color:var(--safe)}
@@ -122,6 +125,13 @@ footer{gap:8px 24px;padding:12px 0 28px;border-top:1px solid var(--line);font-si
       <button id="link" type="button"></button>
       <span id="feedback" role="status"></span>
     </div>
+    <details>
+      <summary id="run"></summary>
+      <a id="request" download></a>
+      <p id="how"></p>
+      <pre id="command" tabindex="0"></pre>
+      <p id="expected"></p>
+    </details>
     <details id="data"><summary id="toggle"></summary><pre id="json" tabindex="0"></pre></details>
     <p id="note"></p>
   </section>

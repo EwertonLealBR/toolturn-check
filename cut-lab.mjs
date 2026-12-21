@@ -10,6 +10,20 @@ export function compare(row, limit) {
   return { limit, simple, atMost, atLeast };
 }
 
+export function cliExample(row, limit) {
+  if (!['openai', 'anthropic'].includes(row.provider) || typeof row.id !== 'string' ||
+      !/^[a-zA-Z0-9][a-zA-Z0-9-]*$/.test(row.id) || !Number.isSafeInteger(limit) || limit < 0) {
+    throw new Error('Invalid CLI example');
+  }
+  const filename = row.id + '.json';
+  const flag = row.starts === null ? '' : ' --at-most ' + limit;
+  return {
+    filename,
+    href: 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(row.request, null, 2)),
+    command: 'toolturn-check ' + row.provider + ' ' + filename + flag + ' --json',
+  };
+}
+
 export function selection(hash, cases) {
   const [lang, id, raw] = hash.replace(/^#/, '').split('/');
   const row = cases.find(c => c.id === id) ?? cases[0];
@@ -106,6 +120,9 @@ export async function start() {
     $('more').setAttribute('aria-label', t('One more message', 'Uma mensagem a mais'));
     set('copy', t('Copy test JSON', 'Copiar teste JSON'));
     set('link', t('Copy link', 'Copiar link'));
+    set('run', t('Run this case in the terminal', 'Testar este caso no terminal'));
+    set('how', t('With toolturn-check installed, run this in the folder where you saved the file.',
+                 'Com o toolturn-check instalado, rode o comando na pasta onde salvou o arquivo.'));
     set('toggle', t('Inspect the input and expected result', 'Ver a entrada e o resultado esperado'));
     set('note', t('This checks tool pairing only. Verify the starting role, token budget and context separately. All inputs are synthetic.',
                   'O teste verifica só o pareamento. Confira também o papel inicial, os tokens e o contexto. Os exemplos são fictícios e o JSON mantém o texto original em inglês.'));
@@ -146,8 +163,8 @@ export async function start() {
     $('rows').replaceChildren();
     $('heads').replaceChildren();
     if (!plan) {
-      set('intro', t('Inspect a broken conversation and copy the original request for a regression test.',
-                     'Veja o problema e copie a entrada original para um teste de regressão.'));
+      set('intro', t('Inspect a broken conversation and copy the test or download the original request.',
+                     'Veja o problema e copie o teste ou baixe a entrada original.'));
       set('result', t('Fix the history before trimming', 'Corrija o histórico antes do corte'));
       const hint = hints[row.findings[0].code];
       set('explain', hint ? t(...hint) : t('Check the paths below.', 'Confira os caminhos abaixo.'));
@@ -207,6 +224,14 @@ export async function start() {
                    '✓ mantida   ·   – fora   ·   ! resposta sem a chamada'));
     }
     set('json', JSON.stringify(plan ? { ...row, cut: plan } : row, null, 2));
+    const input = cliExample(row, limit);
+    $('request').download = input.filename;
+    $('request').href = input.href;
+    set('request', t('Download ', 'Baixar ') + input.filename);
+    set('command', input.command);
+    set('expected', plan
+      ? t('The start field should be ', 'O campo start deve ser ') + plan.atMost + '.'
+      : t('Expect exit code 1 and the findings above.', 'O comando deve retornar o código 1 e os erros acima.'));
     const hash = '#' + t('en', 'pt') + '/' + row.id + (plan ? '/' + limit : '');
     if (location.hash !== hash) history.replaceState(null, '', hash);
   }
