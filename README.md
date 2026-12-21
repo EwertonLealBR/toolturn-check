@@ -45,6 +45,21 @@ The duplicate-ID regression comes from [Pocket Agent](https://github.com/kiol469
 
 Two more cases come from [the image ordering test](https://github.com/EwertonLealBR/toolturn-check/pull/3). Move the image between the two results and the second result is out of place at `/messages/1/content/2`. The empty image payload is a placeholder for offline pairing tests. In [the reused ID test](https://github.com/EwertonLealBR/toolturn-check/pull/4), a cap of five keeps the developer message at index 2. A cap of four starts at index 3, even though all three batches use the same ID.
 
+### Test a Go trimmer offline
+
+From the repository root, run `go test -v examples/window_test.go` (Go 1.21+, standard library only). The [example](examples/window_test.go) checks 43 windows across six valid OpenAI histories. The test passes when it catches a plain slice splitting a batch at `openai-parallel-reversed cap=2`.
+
+To check your own `trim func([]message, int) []message`, add this test beside the example:
+
+```go
+func TestMyTrimmer(t *testing.T) {
+    _, failures := checkWindows(t, trim)
+    for _, failure := range failures {
+        t.Error(failure)
+    }
+}
+```
+
 ### A two-message window that needs four
 
 ```text

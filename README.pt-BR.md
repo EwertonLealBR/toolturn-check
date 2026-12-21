@@ -45,6 +45,21 @@ O caso de identificador repetido vem do [Pocket Agent](https://github.com/kiol46
 
 Dois casos vêm do [teste de ordem da imagem](https://github.com/EwertonLealBR/toolturn-check/pull/3). Se a imagem ficar entre as duas respostas, a segunda estará fora de ordem em `/messages/1/content/2`. O conteúdo da imagem fica vazio porque o teste local verifica apenas o pareamento. No [teste de reutilização de ID](https://github.com/EwertonLealBR/toolturn-check/pull/4), o limite de cinco mensagens preserva a instrução de desenvolvedor no índice 2. Com quatro, o trecho começa no índice 3. Os três grupos usam o mesmo ID.
 
+## Teste o corte em Go sem rede
+
+Na raiz do repositório, execute `go test -v examples/window_test.go` (Go 1.21+, apenas a biblioteca padrão). O [exemplo](examples/window_test.go) verifica 43 janelas de seis históricos válidos da OpenAI. O teste passa quando detecta que um corte simples separa um lote em `openai-parallel-reversed cap=2`.
+
+Para verificar sua própria função `trim func([]message, int) []message`, acrescente este teste ao exemplo:
+
+```go
+func TestMyTrimmer(t *testing.T) {
+    _, failures := checkWindows(t, trim)
+    for _, failure := range failures {
+        t.Error(failure)
+    }
+}
+```
+
 ## Experimente
 
 ```sh
