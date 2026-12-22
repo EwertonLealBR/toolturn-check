@@ -69,11 +69,15 @@ def verify_pruning(candidate, reverse):
     """A candidate must preserve all unrelated messages and not edit its input."""
     before, expected = _fixture(reverse)
     original = deepcopy(before)
-    assert not check(before, "openai").findings
+    if check(before, "openai").findings:
+        raise AssertionError("invalid input fixture")
     actual = candidate(before, 1, "A")
-    assert before == original, "candidate mutated its input"
-    assert actual == expected, "candidate changed the wrong call, result or message"
-    assert not check(actual, "openai").findings
+    if before != original:
+        raise AssertionError("candidate mutated its input")
+    if actual != expected:
+        raise AssertionError("candidate changed the wrong call, result or message")
+    if check(actual, "openai").findings:
+        raise AssertionError("invalid output pairing")
 
 
 class SelectivePruningTests(unittest.TestCase):
