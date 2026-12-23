@@ -12,13 +12,14 @@ from toolturn import check
 __all__ = ["verify_active_turn", "verify_turn_transform", "verify_repair", "verify_owners"]
 
 
-def verify_turn_transform(candidate, history, *, is_user):
+def verify_turn_transform(candidate, history, *, is_user, message_key=None):
     """Run a synchronous transform on a private copy of a non-empty list.
 
     Identify real questions on the application's messages before conversion
     to a provider format. With no question, require the entire list unchanged.
     Return the transformed list for further checks, e.g. earlier tool pairs.
-    Messages must support deepcopy and value equality.
+    Messages must support deepcopy. By default, compare by value. Supply a
+    pure message_key to compare a domain-specific representation instead.
     """
     if not isinstance(history, list) or not history:
         raise ValueError("expected a non-empty history list")
@@ -26,13 +27,15 @@ def verify_turn_transform(candidate, history, *, is_user):
     result = candidate(deepcopy(history))
     if not isinstance(result, list) or not result:
         raise AssertionError("expected a non-empty result list")
-    if start is None:
-        if result != history:
+    expected = history if start is None else history[start:]
+    actual = result if start is None else result[-len(expected):]
+    if message_key is not None:
+        expected = [message_key(m) for m in expected]
+        actual = [message_key(m) for m in actual]
+    if actual != expected:
+        if start is None:
             raise AssertionError("expected unchanged history without a user question")
-    else:
-        active = history[start:]
-        if result[-len(active):] != active:
-            raise AssertionError("expected unchanged active turn at the end")
+        raise AssertionError("expected unchanged active turn at the end")
     return result
 
 

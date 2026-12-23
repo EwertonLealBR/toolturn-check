@@ -5,6 +5,7 @@ questions and dedicated results. Native messages use an explicit boundary.
 """
 from copy import deepcopy
 from dataclasses import dataclass
+import json
 import unittest
 
 from toolturn import check
@@ -95,6 +96,39 @@ class NativeTurnTests(unittest.TestCase):
         for transform in (lambda ms: ms[2:], lambda ms: self.history[:1] + ms):
             with self.subTest(transform=transform), self.assertRaises(AssertionError):
                 self.verify(transform, remaining)
+
+    def test_json_comparison_distinguishes_flags_and_numbers(self):
+        def rewrite(messages):
+            messages[-1]["payload"]["enabled"] = 1
+            return messages
+
+        def key(row):
+            return json.dumps(row, sort_keys=True, allow_nan=False)
+
+        question = {"role": "user", "content": "check"}
+        reply = {"role": "result", "payload": {"enabled": True}}
+        for rows in ([question, reply], [reply]):
+            with self.subTest(size=len(rows)):
+                def verify_json(transform):
+                    return verify_turn_transform(
+                        transform, rows, is_user=lambda m: m["role"] == "user",
+                        message_key=key,
+                    )
+
+                with self.assertRaisesRegex(AssertionError, "unchanged"):
+                    verify_json(rewrite)
+                self.assertIs(rows[-1]["payload"]["enabled"], True)
+                reordered = verify_json(
+                    lambda ms: [dict(reversed(m.items())) for m in ms]
+                )
+                self.assertEqual(reordered, rows)
+
+    def test_comparison_key_cannot_hide_missing_rows(self):
+        with self.assertRaisesRegex(AssertionError, "unchanged"):
+            verify_turn_transform(
+                lambda ms: ms[-1:], self.history, is_user=lambda m: False,
+                message_key=lambda m: "same",
+            )
 
     def test_invalid_inputs_and_outputs(self):
         for bad in ([], None, ()):

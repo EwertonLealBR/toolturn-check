@@ -102,6 +102,8 @@ assert result == history[:1] + history[3:]
 
 Try returning `messages[:1] + messages[3:4] + messages[6:]`. B is paired, but the check raises `AssertionError` because A disappeared. The transform gets a deep copy of a non-empty list. Its result must be a non-empty list ending with the unchanged current turn. Without a question, the whole list must match. Use synthetic objects with value equality and deepcopy support. Check the retained prefix separately for system instructions, duplicates and orphan results.
 
+**Source only, after 0.6.0rc1.** Python treats `True` and `1` as equal. For JSON messages with string keys, import `json` and pass `message_key=lambda m: json.dumps(m, sort_keys=True, allow_nan=False)` to `verify_turn_transform` to catch a flag changing to a number. The key replaces default equality and must preserve every field you care about. Use a pure function. Run `python -m unittest test_active_turn.NativeTurnTests` from this checkout. The preview wheel and offline ZIP do not include this option.
+
 **Optional Pydantic AI example.** In a test environment with the wheel and `pydantic-ai-slim` 2.57.0 or 2.83.0 already installed, run `python examples/pydantic_history.py` from the ZIP. The [example](examples/pydantic_history.py) uses a simulated model and two local tools. The `control` case silently loses A. Both `drop` and `rewrite` catch the change before the third model call, even after resuming a simulated approval. Both tools have already run at that point. The check cannot undo their effects or tell you it is safe to retry.
 
 ### Does a repair keep the real result?

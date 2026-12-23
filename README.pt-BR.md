@@ -102,6 +102,8 @@ assert result == history[:1] + history[3:]
 
 Experimente devolver `messages[:1] + messages[3:4] + messages[6:]`. O par B continua válido, mas a verificação lança `AssertionError` porque A desapareceu. A função recebe uma cópia profunda de uma lista não vazia. Ela deve devolver uma lista não vazia que termine com o turno atual intacto. Sem pergunta, a lista inteira deve permanecer igual. Use objetos fictícios que aceitem cópia profunda e comparação por valor. Verifique à parte as instruções de sistema, duplicações e respostas órfãs no trecho anterior.
 
+**Somente no código posterior à 0.6.0rc1.** O Python considera `True` e `1` iguais. Para detectar a troca de um booleano por um número em mensagens JSON com chaves de texto, importe `json` e passe `message_key=lambda m: json.dumps(m, sort_keys=True, allow_nan=False)` para `verify_turn_transform`. A chave substitui a comparação padrão e precisa preservar todos os campos que importam para você. Use uma função sem efeitos colaterais. Rode `python -m unittest test_active_turn.NativeTurnTests` nesta cópia do código. A wheel e o ZIP offline da prévia ainda não incluem essa opção.
+
 **Exemplo opcional com Pydantic AI.** Em um ambiente de teste que já tenha a wheel e `pydantic-ai-slim` 2.57.0 ou 2.83.0, rode `python examples/pydantic_history.py` a partir do ZIP. O [exemplo](examples/pydantic_history.py) usa um modelo simulado e duas ferramentas locais. O caso `control` perde A sem perceber. `drop` e `rewrite` detectam o erro antes da terceira chamada ao modelo, inclusive após retomar uma aprovação simulada. As duas ferramentas já executaram nesse ponto. O teste não desfaz efeitos de ferramentas nem autoriza repeti-las.
 
 ## O reparo preserva a resposta verdadeira?
