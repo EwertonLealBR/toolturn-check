@@ -44,6 +44,10 @@ for provider in ("openai", "anthropic"):
 
 Substitua `current_turn` pela sua função. Experimente `lambda messages: messages[-1:]` para ver uma falha. Consulte [toolturn_contracts.py](toolturn_contracts.py) para usar `verify_repair` e `verify_owners`. Os exemplos abaixo usam os arquivos do ZIP.
 
+## A resposta por streaming ficou no histórico?
+
+No Pydantic AI, o resultado restaurado pode mostrar a resposta certa mesmo que ela tenha sumido da conversa. [Compare uma cópia do turno com o histórico restaurado](test_pydantic_stream.py) depois de salvar e ler o JSON. O exemplo confere os IDs das ferramentas e a sequência completa das partes. Assim ele também detecta a perda de uma resposta de texto ou de uma rodada inteira. Rode `python -m unittest -v test_pydantic_stream` sem o SDK. O exemplo cobre mensagens separadas de pergunta, texto, chamada e retorno. Mensagens mistas e novas tentativas ficam fora do escopo.
+
 ## A segunda resposta pediu outra função?
 
 Na [Responses API](https://developers.openai.com/api/docs/guides/function-calling), uma consulta pode trazer os dados de que o modelo precisa para pedir uma estimativa de custo. Se o laço parar depois da consulta, a estimativa fica sem resposta. Na raiz do projeto, rode `python -m unittest -v test_responses_round` ou copie [este teste](test_responses_round.py) para sua pasta de testes com o toolturn-check 0.5.0 instalado.
