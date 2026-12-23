@@ -19,6 +19,14 @@ python -m pip install --no-index --no-deps https://github.com/EwertonLealBR/tool
 toolturn-check --help
 ```
 
+## Teste os exemplos mais recentes
+
+Para os exemplos de Pydantic AI, Responses API, [remoção de uma chamada específica](test_selective_pruning.py) e LangChain, baixe o [ZIP do código atual](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip). Esses exemplos surgiram depois da versão 0.5.0. Abra a pasta extraída que contém este README e rode os três primeiros apenas com Python.
+
+```sh
+python -m unittest -v test_pydantic_stream test_responses_round test_selective_pruning
+```
+
 ## Experimente sem internet
 
 Escolha um arquivo em [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest) ou [baixe o código atual](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).
@@ -42,7 +50,7 @@ for provider in ("openai", "anthropic"):
     verify_active_turn(current_turn, provider)
 ```
 
-Substitua `current_turn` pela sua função. Experimente `lambda messages: messages[-1:]` para ver uma falha. Consulte [toolturn_contracts.py](toolturn_contracts.py) para usar `verify_repair` e `verify_owners`. Os exemplos abaixo usam os arquivos do ZIP.
+Substitua `current_turn` pela sua função. Experimente `lambda messages: messages[-1:]` para ver uma falha. Consulte [toolturn_contracts.py](toolturn_contracts.py) para usar `verify_repair` e `verify_owners`.
 
 ## A resposta por streaming ficou no histórico?
 
