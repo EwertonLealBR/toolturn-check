@@ -44,6 +44,20 @@ for provider in ("openai", "anthropic"):
 
 Replace `current_turn` with your function. Try `lambda messages: messages[-1:]` to see a failure. See [toolturn_contracts.py](toolturn_contracts.py) for `verify_repair` and `verify_owners`. The examples below use files from the ZIP.
 
+### Did the second response ask for another function?
+
+With the [Responses API](https://developers.openai.com/api/docs/guides/function-calling), a lookup can return enough information for the model to request a cost estimate. If the loop exits after the lookup, the estimate stays unanswered. Run `python -m unittest -v test_responses_round` from a checkout or copy [this test](test_responses_round.py) beside your own tests with toolturn-check 0.5.0 installed.
+
+```python
+from test_responses_round import check_round
+
+output = [{"type": "reasoning"}, {"type": "function_call", "id": "fc_2", "call_id": "cost"}]
+print(check_round(output, []))  # missing-result at /output/1/call_id
+print(check_round(output, [{"type": "function_call_output", "call_id": "cost", "output": "42"}]))  # ()
+```
+
+Check each completed `response.output` separately against only the new results for that round. Use an empty list if your loop stops. The example reads dictionaries and Python SDK objects, ignores reasoning and messages for pairing, and rejects async calls and unsupported item types. It projects IDs into the Chat checker internally. Keep the original items for your API requests. It cannot verify result contents, detect a whole omitted round or distinguish a stale result with the same ID. The CLI still takes message histories.
+
 ### Test another implementation without Python
 
 [33 synthetic conversations](pairing-cases.json) · [Node test adapter](check-windows.mjs) · No model or credentials

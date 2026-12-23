@@ -44,6 +44,20 @@ for provider in ("openai", "anthropic"):
 
 Substitua `current_turn` pela sua função. Experimente `lambda messages: messages[-1:]` para ver uma falha. Consulte [toolturn_contracts.py](toolturn_contracts.py) para usar `verify_repair` e `verify_owners`. Os exemplos abaixo usam os arquivos do ZIP.
 
+## A segunda resposta pediu outra função?
+
+Na [Responses API](https://developers.openai.com/api/docs/guides/function-calling), uma consulta pode trazer os dados de que o modelo precisa para pedir uma estimativa de custo. Se o laço parar depois da consulta, a estimativa fica sem resposta. Na raiz do projeto, rode `python -m unittest -v test_responses_round` ou copie [este teste](test_responses_round.py) para sua pasta de testes com o toolturn-check 0.5.0 instalado.
+
+```python
+from test_responses_round import check_round
+
+output = [{"type": "reasoning"}, {"type": "function_call", "id": "fc_2", "call_id": "cost"}]
+print(check_round(output, []))  # missing-result em /output/1/call_id
+print(check_round(output, [{"type": "function_call_output", "call_id": "cost", "output": "42"}]))  # ()
+```
+
+Confira cada `response.output` concluído separadamente, passando apenas os resultados novos daquela rodada. Use uma lista vazia se o laço parar. O exemplo lê dicionários e objetos do SDK Python, ignora itens de raciocínio e mensagens ao formar os pares e recusa chamadas assíncronas e tipos de item sem suporte. Internamente, adapta os IDs ao verificador de Chat. Preserve os itens originais nas requisições à API. O teste não verifica o conteúdo das respostas, não detecta uma rodada inteira omitida nem distingue um resultado antigo com o mesmo ID. A linha de comando continua recebendo históricos de mensagens.
+
 ## Teste outra implementação sem Python
 
 [33 conversas fictícias](pairing-cases.json) · [Adaptador para Node](check-windows.mjs) · Sem modelo nem credenciais
