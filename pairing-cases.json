@@ -231,6 +231,20 @@
       "request": {"messages": [{"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}]}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}, {"role": "developer", "content": "Keep answers short."}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}]}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}]}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}]},
       "findings": [],
       "starts": [0, 2, 3, 5, 7]
+    },
+    {
+      "id": "openai-extra-result",
+      "provider": "openai",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": null, "tool_calls": [{"type": "function", "id": "A", "function": {"name": "lookup", "arguments": "{\"label\": \"A\"}"}}, {"type": "function", "id": "B", "function": {"name": "lookup", "arguments": "{\"label\": \"B\"}"}}]}, {"role": "tool", "tool_call_id": "B", "content": "Value B"}, {"role": "tool", "tool_call_id": "C", "content": "Value C"}, {"role": "tool", "tool_call_id": "A", "content": "Value A"}, {"role": "assistant", "content": "Route B is shorter."}]},
+      "findings": [{"code": "orphan-result", "path": "/messages/3/tool_call_id"}],
+      "starts": null
+    },
+    {
+      "id": "anthropic-extra-result",
+      "provider": "anthropic",
+      "request": {"messages": [{"role": "user", "content": "Compare two routes."}, {"role": "assistant", "content": [{"type": "tool_use", "id": "A", "name": "lookup", "input": {"label": "A"}}, {"type": "tool_use", "id": "B", "name": "lookup", "input": {"label": "B"}}]}, {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "B", "content": [{"type": "text", "text": "Value B"}]}, {"type": "tool_result", "tool_use_id": "C", "content": [{"type": "text", "text": "Value C"}]}, {"type": "tool_result", "tool_use_id": "A", "content": [{"type": "text", "text": "Value A"}]}]}], "system": [{"type": "text", "text": "Give short answers."}]},
+      "findings": [{"code": "orphan-result", "path": "/messages/2/content/1/tool_use_id"}],
+      "starts": null
     }
   ]
 }

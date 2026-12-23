@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="Compare simple and tool-aware history cuts in 33 synthetic OpenAI and Anthropic conversations. Copy a regression case for your test suite.">
+<meta name="description" content="Compare simple and tool-aware history cuts in 35 synthetic OpenAI and Anthropic conversations. Copy a regression case for your test suite.">
 <meta name="referrer" content="no-referrer">
 <title>History cuts · toolturn-check</title>
 <style>
@@ -57,6 +57,9 @@ td{text-align:center;color:#899ab0}
 .mark{display:inline-flex;align-items:center;justify-content:center;min-height:28px;width:min(85%,96px);border-radius:4px;font:700 15px var(--mono);color:var(--safe);background:#143a38}
 .mark.split{color:var(--cut);background:#46322c}
 .legend{font-size:14px;color:var(--muted);padding-bottom:18px}
+#trace{padding:0}
+#trace li{padding:7px 6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#trace mark{background:#46322c;color:var(--cut);font-weight:650;padding:1px 4px;border-radius:3px}
 #issues{font:15px/1.6 var(--mono);overflow-wrap:anywhere;padding-left:22px}
 details{margin-top:18px}
 #request{display:inline-flex;align-items:center;min-height:44px;overflow-wrap:anywhere}
@@ -116,6 +119,7 @@ footer{gap:8px 24px;padding:12px 0 28px;border-top:1px solid var(--line);font-si
         <h2 id="result"></h2>
         <p id="explain"></p>
       </div>
+      <ol id="trace" hidden></ol>
       <ul id="issues" hidden></ul>
       <table id="grid"><thead id="heads"></thead><tbody id="rows"></tbody></table>
       <p id="key" class="legend"></p>

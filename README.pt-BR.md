@@ -93,13 +93,15 @@ Confira cada `response.output` concluído separadamente, passando apenas os resu
 
 ## Teste outra implementação sem Python
 
-[33 conversas fictícias](pairing-cases.json) · [Adaptador para Node](check-windows.mjs) · Sem modelo nem credenciais
+[35 conversas fictícias](pairing-cases.json) · [Adaptador para Node](check-windows.mjs) · Sem modelo nem credenciais
+
+Duas chamadas, A e B, recebem três respostas, B, C e A. Conferir apenas se A e B foram respondidas deixa C passar. Veja onde C aparece em [OpenAI](https://ewertonlealbr.github.io/toolturn-check/#pt/openai-extra-result) e [Anthropic](https://ewertonlealbr.github.io/toolturn-check/#pt/anthropic-extra-result). Remova só C para obter um histórico válido.
 
 O JSON funciona em qualquer linguagem. Cada caso informa o provedor, parte de uma requisição, os erros esperados com código e caminho JSON Pointer e os índices `starts` em que é possível começar o trecho final de `request.messages` sem separar chamadas e respostas. Inclui o trecho vazio. Históricos inválidos têm `starts: null`. Instruções de sistema fora da lista de mensagens não entram na conta. Os casos verificam apenas o pareamento.
 
 Em `anthropic-with-followup-BA`, a mesma mensagem do usuário contém duas respostas de ferramentas e a pergunta “Qual é mais barato?”. Com limite de uma mensagem, só cabe o trecho vazio. Se precisar manter a pergunta, pare e ajuste o limite. Enviar apenas a última mensagem deixaria as duas respostas sem suas chamadas.
 
-Execute `node check-windows.mjs` no Node 18 ou superior para ver a falha de um corte simples. Salve os dois arquivos juntos para testar seu adaptador síncrono em 105 janelas de 17 históricos válidos. O validador opcional também recebe os 16 históricos com erros.
+Execute `node check-windows.mjs` no Node 18 ou superior para ver a falha de um corte simples. Salve os dois arquivos juntos para testar seu adaptador síncrono em 105 janelas de 17 históricos válidos. O validador opcional também recebe os 18 históricos com erros.
 
 ```js
 import { verify } from './check-windows.mjs';
@@ -107,7 +109,7 @@ import { trim, accepts } from './meu-adaptador.mjs'; // suas funções
 
 // trim(messages, cap, provider) devolve um novo array com o maior trecho final íntegro dentro do limite.
 // accepts(request, provider) devolve true se os pares de ferramentas síncronas estiverem íntegros.
-console.log(verify(trim, accepts)); // { windows: 105, validated: 33 }
+console.log(verify(trim, accepts)); // { windows: 105, validated: 35 }
 ```
 
 Se você só valida históricos da OpenAI, pode pular os cortes e os casos da Anthropic.
@@ -116,7 +118,7 @@ Se você só valida históricos da OpenAI, pode pular os cortes e os casos da An
 import { verifyCases } from './check-windows.mjs';
 import { accepts } from './meu-adaptador.mjs';
 
-console.log(verifyCases({ provider: 'openai', accepts })); // { windows: 0, validated: 13 }
+console.log(verifyCases({ provider: 'openai', accepts })); // { windows: 0, validated: 14 }
 ```
 
 Passe `trim`, `accepts` ou ambos. Omita `provider` para testar os dois formatos. Por exemplo, `verifyCases({ provider: 'anthropic', trim })` testa 62 cortes. As duas funções devem preservar a entrada. Rode `node --test check-windows.test.mjs` para testar o próprio adaptador.
