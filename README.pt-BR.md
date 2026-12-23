@@ -12,10 +12,10 @@ Para reproduzir um caso, abra **Testar este caso no terminal**. Baixe a entrada 
 
 ## Instale em um ambiente de testes Python
 
-Rode os comandos em um ambiente virtual. Só o download exige conexão. As [notas da versão](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.5.0) incluem uma linha com o hash do pacote para o arquivo de dependências de teste.
+Em um ambiente virtual, instale a wheel diretamente do GitHub. Ela inclui o comando de terminal e as quatro funções de teste do Python.
 
 ```sh
-python -m pip install --no-index --no-deps https://github.com/EwertonLealBR/toolturn-check/releases/download/v0.5.0/toolturn_check-0.5.0-py3-none-any.whl
+python -m pip install --no-index --no-deps https://github.com/EwertonLealBR/toolturn-check/releases/download/v0.6.0/toolturn_check-0.6.0-py3-none-any.whl
 toolturn-check --help
 ```
 
@@ -37,14 +37,14 @@ Use mensagens fictícias no formato Chat Completions. O teste exige lotes inteir
 
 ## Experimente sem internet
 
-Escolha um arquivo em [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest) ou [baixe o código atual](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).
+O [ZIP offline da versão 0.6.0](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.0) inclui o teste de duas compactações e todos os exemplos. Para executar as integrações com Pydantic AI e LangChain, instale as bibliotecas opcionais separadamente.
 
 - **ZIP** com os exemplos, 33 conversas e testes para Python, Node e Go. Extraia e abra a pasta deste README. Rode `python toolturn.py openai examples/parallel.json --at-most 2` ou `node check-windows.mjs`. A demonstração em Node detecta um corte que separa chamadas paralelas das respostas.
-- **Wheel do Python** com a biblioteca, as funções de teste e o comando de terminal. Rode `python -m pip install --no-index --no-deps ./toolturn_check-0.5.0-py3-none-any.whl` na pasta do download.
+- **Wheel do Python** com a biblioteca, as funções de teste e o comando de terminal. Rode `python -m pip install --no-index --no-deps ./toolturn_check-0.6.0-py3-none-any.whl` na pasta do download.
 
 ### Teste seu próprio código em Python
 
-O pacote inclui três verificações locais. Importe as funções nos seus testes sem copiar arquivos do repositório. Cada uma lança `AssertionError` na primeira divergência. Este exemplo preserva a última pergunta em texto simples e suas rodadas de ferramentas nas mensagens sintéticas.
+O pacote inclui quatro verificações locais. Importe as funções nos seus testes sem copiar arquivos do repositório. Cada uma lança `AssertionError` na primeira divergência. Este exemplo preserva a última pergunta em texto simples e suas rodadas de ferramentas nas mensagens sintéticas.
 
 ```python
 from toolturn_contracts import verify_active_turn
@@ -117,6 +117,30 @@ Dois casos vêm do [teste de ordem da imagem](https://github.com/EwertonLealBR/t
 Sim. Uma pergunta exige uma consulta A e depois uma consulta B. Apagar A e sua resposta mantém o par B completo e a última mensagem intacta. Esse [caso discutido no ChatFlow](https://github.com/GustavoBaranda/chatflow-agent/issues/275#issuecomment-7909168595) exige conferir tudo o que aconteceu desde a pergunta atual.
 
 Rode `python -m unittest test_active_turn` na pasta extraída do ZIP. No [exemplo](test_active_turn.py), substitua `latest` em `verify_active_turn(latest, provider)` pela sua função. Ela recebe uma lista de mensagens e deve devolver apenas a última pergunta e todas as rodadas de ferramentas dessa pergunta, sem alterar a entrada. Os 12 casos por provedor usam perguntas em texto simples e mensagens de resultado separadas. Quando o Claude reúne resultados e uma nova pergunta na mesma mensagem, use os limites de turno do seu aplicativo. Trate as instruções de sistema à parte.
+
+## Posso manter a instrução de sistema e cortar um turno anterior?
+
+Teste uma transformação síncrona nas mensagens do próprio aplicativo. Identifique a pergunta antes de converter para o formato do provedor. No Claude, a resposta de uma ferramenta também pode ter o papel `user`.
+
+```python
+from toolturn_contracts import verify_turn_transform
+
+history = [("system", "policy"), ("question", "old"), ("reply", "done"),
+           ("question", "compare"), ("call", "A"), ("result", "A"),
+           ("call", "B"), ("result", "B")]
+
+def trim(messages):
+    return messages[:1] + messages[3:]
+
+result = verify_turn_transform(trim, history, is_user=lambda m: m[0] == "question")
+assert result == history[:1] + history[3:]
+```
+
+Experimente devolver `messages[:1] + messages[3:4] + messages[6:]`. O par B continua válido, mas a verificação lança `AssertionError` porque A desapareceu. A função recebe uma cópia profunda de uma lista não vazia. Ela deve devolver uma lista não vazia que termine com o turno atual intacto. Sem pergunta, a lista inteira deve permanecer igual. Use objetos fictícios que aceitem cópia profunda e comparação por valor. Verifique à parte as instruções de sistema, duplicações e respostas órfãs no trecho anterior.
+
+**Compare os tipos no JSON.** O Python considera `True` e `1` iguais. Para detectar a troca de um booleano por um número em mensagens JSON com chaves de texto, importe `json` e passe `message_key=lambda m: json.dumps(m, sort_keys=True, allow_nan=False)` para `verify_turn_transform`. A chave substitui a comparação padrão e precisa preservar todos os campos que importam para você. Use uma função sem efeitos colaterais. Rode `python -m unittest test_active_turn.NativeTurnTests` nesta cópia do código.
+
+**Exemplo opcional com Pydantic AI.** Em um ambiente de teste que já tenha a wheel e `pydantic-ai-slim` 2.57.0, 2.83.0 ou 2.84.0, rode `python examples/pydantic_history.py` a partir do ZIP. O [exemplo](examples/pydantic_history.py) usa um modelo simulado e duas ferramentas locais. O caso `control` perde A sem perceber. `drop` e `rewrite` detectam o erro antes da terceira chamada ao modelo, inclusive após retomar uma aprovação simulada. As duas ferramentas já executaram nesse ponto. O teste não desfaz efeitos de ferramentas nem autoriza repeti-las.
 
 ## O reparo preserva a resposta verdadeira?
 
