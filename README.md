@@ -44,6 +44,10 @@ for provider in ("openai", "anthropic"):
 
 Replace `current_turn` with your function. Try `lambda messages: messages[-1:]` to see a failure. See [toolturn_contracts.py](toolturn_contracts.py) for `verify_repair` and `verify_owners`. The examples below use files from the ZIP.
 
+### Did a streamed reply survive storage?
+
+With Pydantic AI, a restored run can have the right output but a missing reply in its conversation. [Compare a snapshot with the restored turn](test_pydantic_stream.py) after a JSON round trip. The example checks tool IDs and the complete sequence of parts, so it also catches a missing text reply or a whole lost round. Run `python -m unittest -v test_pydantic_stream` without the SDK. The example covers dedicated user prompts, text, tool calls and returns. Mixed messages and retries are outside its scope.
+
 ### Did the second response ask for another function?
 
 With the [Responses API](https://developers.openai.com/api/docs/guides/function-calling), a lookup can return enough information for the model to request a cost estimate. If the loop exits after the lookup, the estimate stays unanswered. Run `python -m unittest -v test_responses_round` from a checkout or copy [this test](test_responses_round.py) beside your own tests with toolturn-check 0.5.0 installed.
