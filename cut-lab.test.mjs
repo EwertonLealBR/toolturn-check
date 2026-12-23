@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cliExample, compare, label, selection } from './cut-lab.mjs';
+import { cliExample, compare, label, messageParts, selection } from './cut-lab.mjs';
 
 const { cases } = JSON.parse(readFileSync(new URL('./pairing-cases.json', import.meta.url)));
 const first = cases.find(c => c.id === 'openai-parallel-reversed');
@@ -68,5 +68,32 @@ test('both policies choose the closest legal starts and never hide errors', () =
         assert.ok(m.role === 'tool' || m.content[0].type === 'tool_result', row.id);
       }
     }
+  }
+});
+
+test('each finding points to exactly one displayed part, including missing and duplicate IDs', () => {
+  for (const row of cases) {
+    const parts = row.request.messages.flatMap((m, i) => messageParts(m, i, row.findings, false));
+    const actual = parts.filter(p => p.finding).map(p => p.finding.path).sort();
+    assert.deepEqual(actual, row.findings.map(f => f.path).sort(), row.id);
+  }
+});
+
+test('only C is unexpected when calls A and B get results B, C, A', () => {
+  for (const provider of ['openai', 'anthropic']) {
+    const row = cases.find(c => c.id === provider + '-extra-result');
+    assert.equal(row.starts, null);
+    assert.deepEqual(row.findings.map(f => f.code), ['orphan-result']);
+    const messages = structuredClone(row.request.messages);
+    for (const pt of [true, false]) {
+      const parts = messages.flatMap((m, i) => messageParts(m, i, row.findings, pt));
+      const errors = parts.filter(p => p.finding);
+      assert.deepEqual(errors.map(p => p.text), [pt ? 'Resposta C' : 'Result C']);
+    }
+    if (provider === 'openai') messages.splice(3, 1);
+    else messages[2].content.splice(1, 1);
+    const control = provider === 'openai' ? first : cases.find(c => c.id === 'anthropic-results-only-BA');
+    assert.deepEqual({ ...row.request, messages }, control.request);
+    assert.deepEqual(control.findings, []);
   }
 });

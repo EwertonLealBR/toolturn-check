@@ -93,13 +93,15 @@ Check each completed `response.output` separately against only the new results f
 
 ### Test another implementation without Python
 
-[33 synthetic conversations](pairing-cases.json) · [Node test adapter](check-windows.mjs) · No model or credentials
+[35 synthetic conversations](pairing-cases.json) · [Node test adapter](check-windows.mjs) · No model or credentials
+
+Two calls, A and B, get three results, B, C and A. Checking only that A and B got answers lets C slip through. See where C appears in [OpenAI](https://ewertonlealbr.github.io/toolturn-check/#en/openai-extra-result) and [Anthropic](https://ewertonlealbr.github.io/toolturn-check/#en/anthropic-extra-result). Remove just C to get a valid history.
 
 Use the JSON directly in any language. Each case names the provider and gives a request fragment, expected pairing findings (code and JSON Pointer), and `starts`. These are the legal suffix start indices in `request.messages`, including the empty suffix. Invalid inputs have `starts: null`. Top-level system instructions stay outside the count. The fixtures only test pairing.
 
 For example, `anthropic-with-followup-BA` has two results followed by “Which costs less?” in one user message. A one-message cap leaves an empty suffix. Stop and adjust the budget if you need that question. Sending just the last message would leave both results without their calls.
 
-Run `node check-windows.mjs` on Node 18+ to see a naive slice fail. Save both files together to check your own synchronous adapter in 105 windows over 17 valid histories. The optional validator also gets all 16 broken histories.
+Run `node check-windows.mjs` on Node 18+ to see a naive slice fail. Save both files together to check your own synchronous adapter in 105 windows over 17 valid histories. The optional validator also gets all 18 broken histories.
 
 ```js
 import { verify } from './check-windows.mjs';
@@ -107,7 +109,7 @@ import { trim, accepts } from './my-adapter.mjs'; // your functions
 
 // trim(messages, cap, provider) returns a new array with the longest intact suffix.
 // accepts(request, provider) returns true if all synchronous tool pairs are intact.
-console.log(verify(trim, accepts)); // { windows: 105, validated: 33 }
+console.log(verify(trim, accepts)); // { windows: 105, validated: 35 }
 ```
 
 If you only validate OpenAI histories, you can skip trimming and the Anthropic cases.
@@ -116,7 +118,7 @@ If you only validate OpenAI histories, you can skip trimming and the Anthropic c
 import { verifyCases } from './check-windows.mjs';
 import { accepts } from './my-adapter.mjs';
 
-console.log(verifyCases({ provider: 'openai', accepts })); // { windows: 0, validated: 13 }
+console.log(verifyCases({ provider: 'openai', accepts })); // { windows: 0, validated: 14 }
 ```
 
 Pass `trim`, `accepts`, or both. Omit `provider` to run both formats. For example, `verifyCases({ provider: 'anthropic', trim })` tests 62 cuts. Both callbacks must leave their input unchanged. Run `node --test check-windows.test.mjs` to test the runner itself.

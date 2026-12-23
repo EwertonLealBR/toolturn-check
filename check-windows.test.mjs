@@ -30,7 +30,7 @@ test('a consumer can import verifyRepair without running the example tests', () 
 });
 
 test('existing two-callback and trim-only calls still run the full corpus', () => {
-  assert.deepEqual(verify(trim, accepts), { windows: 105, validated: 33 });
+  assert.deepEqual(verify(trim, accepts), { windows: 105, validated: 35 });
   assert.deepEqual(verify(trim), { windows: 105, validated: 0 });
 });
 
@@ -42,13 +42,13 @@ test('a validator can run by itself on just one provider', () => {
       return accepts(request, provider);
     },
   });
-  assert.deepEqual(counts, { windows: 0, validated: 13 });
-  assert.deepEqual(verifyCases({ accepts }), { windows: 0, validated: 33 });
+  assert.deepEqual(counts, { windows: 0, validated: 14 });
+  assert.deepEqual(verifyCases({ accepts }), { windows: 0, validated: 35 });
 });
 
 test('filter applies to both callbacks, including invalid histories', () => {
   const counts = verifyCases({ provider: 'anthropic', trim, accepts });
-  assert.deepEqual(counts, { windows: 62, validated: 20 });
+  assert.deepEqual(counts, { windows: 62, validated: 21 });
   assert.deepEqual(verifyCases({ provider: 'openai', trim }), { windows: 43, validated: 0 });
   assert.throws(() => verifyCases({ provider: 'anthropic', accepts: () => true }),
     /anthropic-duplicate-call/);
@@ -69,5 +69,5 @@ test('catches mutation even if the answer is correct and isolates later runs', (
     return result;
   };
   assert.throws(() => verifyCases({ accepts: destructive }), /openai-parallel-reversed mutated input/);
-  assert.deepEqual(verifyCases({ accepts }), { windows: 0, validated: 33 });
+  assert.deepEqual(verifyCases({ accepts }), { windows: 0, validated: 35 });
 });

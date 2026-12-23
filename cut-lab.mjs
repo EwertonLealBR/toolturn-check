@@ -47,6 +47,7 @@ const labels = {
   'id-reused-around-developer': ['ID across an instruction', 'ID repetido entre turnos'],
   'duplicate-call': ['Duplicate call', 'Chamada duplicada'],
   'duplicate-result': ['Duplicate result', 'Resposta duplicada'],
+  'extra-result': ['Unexpected result C', 'Resposta C sem chamada'],
   'orphan': ['Result without a call', 'Resposta sem chamada'],
   'pending': ['Missing result', 'Resposta ausente'],
   'interrupted': ['Interrupted batch', 'Grupo interrompido'],
@@ -84,19 +85,40 @@ function element(tag, text, className) {
   return node;
 }
 
-function describe(m, t) {
+// Use the fixture's pointers, not an ID lookup. Duplicate IDs can occur in the same message.
+export function messageParts(m, index, findings, pt) {
+  const t = (en, br) => pt ? br : en;
   const translate = text => t(text, translations[text] ?? text);
   const call = t('Call ', 'Chamada ');
   const result = t('Result ', 'Resposta ');
-  if (m.tool_calls) return call + m.tool_calls.map(p => p.id).join(' + ');
-  if (m.role === 'tool') return result + m.tool_call_id;
-  if (!Array.isArray(m.content)) return translate(m.content);
-  return m.content.map(p => {
-    if (p.type === 'tool_use') return call + p.id;
-    if (p.type === 'tool_result') return result + p.tool_use_id + (p.is_error ? t(' (error)', ' (erro)') : '');
-    if (p.type === 'image') return t('Image', 'Imagem');
-    return translate(p.text);
-  }).join(' · ');
+  function part(text, suffix) {
+    const path = '/messages/' + index + suffix;
+    const finding = findings.find(f => f.path === path || f.path.startsWith(path + '/'));
+    return { text, finding };
+  }
+  if (m.tool_calls) return m.tool_calls.map((p, i) => part(call + p.id, '/tool_calls/' + i));
+  if (m.role === 'tool') return [part(result + m.tool_call_id, '/tool_call_id')];
+  if (!Array.isArray(m.content)) return [part(translate(m.content), '/content')];
+  return m.content.map((p, i) => {
+    const path = '/content/' + i;
+    if (p.type === 'tool_use') return part(call + p.id, path);
+    if (p.type === 'tool_result') {
+      const error = p.is_error ? t(' (error)', ' (erro)') : '';
+      return part(result + p.tool_use_id + error, path);
+    }
+    return part(p.type === 'image' ? t('Image', 'Imagem') : translate(p.text), path);
+  });
+}
+
+function messageLine(tag, m, index, findings, pt) {
+  const line = element(tag, '', 'message');
+  const body = element('span', '');
+  messageParts(m, index, findings, pt).forEach(({ text, finding }, i) => {
+    if (i) body.append(' · ');
+    body.append(finding ? element('mark', (pt ? 'Erro: ' : 'Error: ') + text) : text);
+  });
+  line.append(element('span', index, 'index'), element('span', m.role, 'role'), body);
+  return line;
 }
 
 export async function start() {
@@ -158,7 +180,8 @@ export async function start() {
     set('feedback', '');
     $('summary').classList.toggle('warn', !plan || split);
     $('grid').hidden = $('key').hidden = !plan;
-    $('issues').hidden = !!plan;
+    $('trace').hidden = $('issues').hidden = !!plan;
+    $('trace').replaceChildren();
     $('issues').replaceChildren();
     $('rows').replaceChildren();
     $('heads').replaceChildren();
@@ -168,6 +191,7 @@ export async function start() {
       set('result', t('Fix the history before trimming', 'Corrija o histórico antes do corte'));
       const hint = hints[row.findings[0].code];
       set('explain', hint ? t(...hint) : t('Check the paths below.', 'Confira os caminhos abaixo.'));
+      messages.forEach((m, i) => $('trace').append(messageLine('li', m, i, row.findings, pt)));
       for (const f of row.findings) $('issues').append(element('li', f.code + ' · ' + f.path));
     } else {
       set('intro', t('Adjust the limit to see when a result loses its tool call.',
@@ -203,9 +227,7 @@ export async function start() {
         const tr = document.createElement('tr');
         const cell = document.createElement('th');
         cell.scope = 'row';
-        const line = element('span', '', 'message');
-        line.append(element('span', i, 'index'), element('span', m.role, 'role'), element('span', describe(m, t)));
-        cell.append(line);
+        cell.append(messageLine('span', m, i, row.findings, pt));
         tr.append(cell);
         starts.forEach((start, k) => {
           const td = document.createElement('td');
