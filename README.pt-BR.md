@@ -27,6 +27,14 @@ Para os exemplos de Pydantic AI, Responses API, [remoção de uma chamada espec�
 python -m unittest -v test_pydantic_stream test_responses_round test_selective_pruning
 ```
 
+## Uma rodada de ferramentas pode desaparecer no segundo resumo?
+
+Rode `python -m unittest -v test_compaction` no mesmo ZIP do código. [Neste exemplo](test_compaction.py), a mensagem com o resumo anterior também contém duas chamadas de ferramentas. Se ela e os resultados sumirem juntos, o histórico continua válido. Até o conjunto de IDs dos resultados permanece igual porque outra rodada reutiliza esses IDs.
+
+A cada passagem, chame `check_compaction(before, sent, kept)` com uma cópia do histórico anterior à edição, as mensagens exatas enviadas ao resumidor e as que ficaram. Se as quatro primeiras mensagens forem fixas, inclua essas mensagens em `before` e `kept` e passe `protected_rows=4`. Conte mensagens, não chamadas.
+
+Use mensagens fictícias no formato Chat Completions. O teste exige lotes inteiros na ordem original, sem sobreposição ou reescrita dos resultados. Ele ignora a prosa e não distingue lotes idênticos. [Relato relacionado no Hermes Agent](https://github.com/NousResearch/hermes-agent/issues/123625).
+
 ## Experimente sem internet
 
 Escolha um arquivo em [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest) ou [baixe o código atual](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).

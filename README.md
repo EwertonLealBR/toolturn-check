@@ -27,6 +27,14 @@ For the Pydantic AI, Responses API, [selective pruning](test_selective_pruning.p
 python -m unittest -v test_pydantic_stream test_responses_round test_selective_pruning
 ```
 
+### Can the second summary lose a tool round?
+
+Run `python -m unittest -v test_compaction` from the same source ZIP. In [this example](test_compaction.py) the previous summary shares a message with two tool calls. Dropping that message and its results leaves a valid history. Even the set of result IDs stays the same because a later round reuses them.
+
+For each pass, call `check_compaction(before, sent, kept)` with a snapshot taken before editing, the exact rows sent to the summarizer and the rows kept. If the first four messages stay pinned, include them in both `before` and `kept` and pass `protected_rows=4`. Count messages, not tool calls.
+
+Use synthetic Chat Completions rows. The check expects whole batches in order, with no overlap or rewriting of tool results. It ignores prose and cannot distinguish identical batches. [Related report in Hermes Agent](https://github.com/NousResearch/hermes-agent/issues/123625).
+
 ### Try it offline
 
 Download an asset from [Releases](https://github.com/EwertonLealBR/toolturn-check/releases/latest) or [get the current source](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).
