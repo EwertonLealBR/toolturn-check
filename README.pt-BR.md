@@ -10,19 +10,19 @@ Mude o limite de mensagens e copie o teste em JSON. Em históricos válidos, `cu
 
 ## Instale em um ambiente de testes Python
 
-Em um ambiente virtual, abra a pasta em que salvou a wheel de prévia. A versão estável 0.5.0 ainda não inclui `verify_turn_transform`.
+Em um ambiente virtual, instale a wheel diretamente do GitHub. Ela inclui o comando de terminal e as quatro funções de teste do Python.
 
 ```sh
-python -m pip install --no-index --no-deps ./toolturn_check-0.6.0rc1-py3-none-any.whl
+python -m pip install --no-index --no-deps https://github.com/EwertonLealBR/toolturn-check/releases/download/v0.6.0/toolturn_check-0.6.0-py3-none-any.whl
 toolturn-check --help
 ```
 
 ## Experimente sem internet
 
-Use o [ZIP offline da prévia 0.6.0rc1](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.0rc1) para `examples/pydantic_history.py`, o terminal e a demonstração em Node. Para os exemplos publicados depois da prévia, incluindo o teste de duas compactações, use o [ZIP do código atual](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).
+O [ZIP offline da versão 0.6.0](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.0) inclui o teste de duas compactações e todos os exemplos. Para executar as integrações com Pydantic AI e LangChain, instale as bibliotecas opcionais separadamente.
 
 - **ZIP** com os exemplos, 33 conversas e testes para Python, Node e Go. Extraia e abra a pasta deste README. Rode `python toolturn.py openai examples/parallel.json --at-most 2` ou `node check-windows.mjs`. A demonstração em Node detecta um corte que separa chamadas paralelas das respostas.
-- **Wheel do Python** com a biblioteca, as funções de teste e o comando de terminal. Rode `python -m pip install --no-index --no-deps ./toolturn_check-0.6.0rc1-py3-none-any.whl` na pasta do download.
+- **Wheel do Python** com a biblioteca, as funções de teste e o comando de terminal. Rode `python -m pip install --no-index --no-deps ./toolturn_check-0.6.0-py3-none-any.whl` na pasta do download.
 
 ### Teste seu próprio código em Python
 
@@ -102,9 +102,9 @@ assert result == history[:1] + history[3:]
 
 Experimente devolver `messages[:1] + messages[3:4] + messages[6:]`. O par B continua válido, mas a verificação lança `AssertionError` porque A desapareceu. A função recebe uma cópia profunda de uma lista não vazia. Ela deve devolver uma lista não vazia que termine com o turno atual intacto. Sem pergunta, a lista inteira deve permanecer igual. Use objetos fictícios que aceitem cópia profunda e comparação por valor. Verifique à parte as instruções de sistema, duplicações e respostas órfãs no trecho anterior.
 
-**Somente no código posterior à 0.6.0rc1.** O Python considera `True` e `1` iguais. Para detectar a troca de um booleano por um número em mensagens JSON com chaves de texto, importe `json` e passe `message_key=lambda m: json.dumps(m, sort_keys=True, allow_nan=False)` para `verify_turn_transform`. A chave substitui a comparação padrão e precisa preservar todos os campos que importam para você. Use uma função sem efeitos colaterais. Rode `python -m unittest test_active_turn.NativeTurnTests` nesta cópia do código. A wheel e o ZIP offline da prévia ainda não incluem essa opção.
+**Compare os tipos no JSON.** O Python considera `True` e `1` iguais. Para detectar a troca de um booleano por um número em mensagens JSON com chaves de texto, importe `json` e passe `message_key=lambda m: json.dumps(m, sort_keys=True, allow_nan=False)` para `verify_turn_transform`. A chave substitui a comparação padrão e precisa preservar todos os campos que importam para você. Use uma função sem efeitos colaterais. Rode `python -m unittest test_active_turn.NativeTurnTests` nesta cópia do código.
 
-**Exemplo opcional com Pydantic AI.** Em um ambiente de teste que já tenha a wheel e `pydantic-ai-slim` 2.57.0 ou 2.83.0, rode `python examples/pydantic_history.py` a partir do ZIP. O [exemplo](examples/pydantic_history.py) usa um modelo simulado e duas ferramentas locais. O caso `control` perde A sem perceber. `drop` e `rewrite` detectam o erro antes da terceira chamada ao modelo, inclusive após retomar uma aprovação simulada. As duas ferramentas já executaram nesse ponto. O teste não desfaz efeitos de ferramentas nem autoriza repeti-las.
+**Exemplo opcional com Pydantic AI.** Em um ambiente de teste que já tenha a wheel e `pydantic-ai-slim` 2.57.0, 2.83.0 ou 2.84.0, rode `python examples/pydantic_history.py` a partir do ZIP. O [exemplo](examples/pydantic_history.py) usa um modelo simulado e duas ferramentas locais. O caso `control` perde A sem perceber. `drop` e `rewrite` detectam o erro antes da terceira chamada ao modelo, inclusive após retomar uma aprovação simulada. As duas ferramentas já executaram nesse ponto. O teste não desfaz efeitos de ferramentas nem autoriza repeti-las.
 
 ## O reparo preserva a resposta verdadeira?
 

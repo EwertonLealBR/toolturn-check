@@ -10,19 +10,19 @@ Change the message limit and copy the test JSON. For a valid history, `cut.simpl
 
 ### Install in a Python test environment
 
-In a virtual environment, open the folder containing the preview wheel. Stable version 0.5.0 does not include `verify_turn_transform`.
+In a virtual environment, install the wheel directly from GitHub. It includes the CLI and all four Python checks.
 
 ```sh
-python -m pip install --no-index --no-deps ./toolturn_check-0.6.0rc1-py3-none-any.whl
+python -m pip install --no-index --no-deps https://github.com/EwertonLealBR/toolturn-check/releases/download/v0.6.0/toolturn_check-0.6.0-py3-none-any.whl
 toolturn-check --help
 ```
 
 ### Try it offline
 
-Use the [0.6.0rc1 offline ZIP](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.0rc1) for `examples/pydantic_history.py`, the CLI and the Node demo. For examples added after the preview, including the two-pass compaction test, use the [current source ZIP](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).
+The [0.6.0 offline ZIP](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.0) includes the two-pass compaction test and all examples. Install the optional libraries separately to run the Pydantic AI and LangChain integrations.
 
 - **ZIP** with the examples, 33 conversations and tests for Python, Node and Go. Extract it and open the folder containing this README. Try `python toolturn.py openai examples/parallel.json --at-most 2` or `node check-windows.mjs`. The Node demo catches a cut through a parallel batch.
-- **Python wheel** for the library, test helpers and CLI. Run `python -m pip install --no-index --no-deps ./toolturn_check-0.6.0rc1-py3-none-any.whl` in the download folder.
+- **Python wheel** for the library, test helpers and CLI. Run `python -m pip install --no-index --no-deps ./toolturn_check-0.6.0-py3-none-any.whl` in the download folder.
 
 ### Check your own Python code
 
@@ -102,9 +102,9 @@ assert result == history[:1] + history[3:]
 
 Try returning `messages[:1] + messages[3:4] + messages[6:]`. B is paired, but the check raises `AssertionError` because A disappeared. The transform gets a deep copy of a non-empty list. Its result must be a non-empty list ending with the unchanged current turn. Without a question, the whole list must match. Use synthetic objects with value equality and deepcopy support. Check the retained prefix separately for system instructions, duplicates and orphan results.
 
-**Source only, after 0.6.0rc1.** Python treats `True` and `1` as equal. For JSON messages with string keys, import `json` and pass `message_key=lambda m: json.dumps(m, sort_keys=True, allow_nan=False)` to `verify_turn_transform` to catch a flag changing to a number. The key replaces default equality and must preserve every field you care about. Use a pure function. Run `python -m unittest test_active_turn.NativeTurnTests` from this checkout. The preview wheel and offline ZIP do not include this option.
+**Compare JSON types.** Python treats `True` and `1` as equal. For JSON messages with string keys, import `json` and pass `message_key=lambda m: json.dumps(m, sort_keys=True, allow_nan=False)` to `verify_turn_transform` to catch a flag changing to a number. The key replaces default equality and must preserve every field you care about. Use a pure function. Run `python -m unittest test_active_turn.NativeTurnTests` from this checkout.
 
-**Optional Pydantic AI example.** In a test environment with the wheel and `pydantic-ai-slim` 2.57.0 or 2.83.0 already installed, run `python examples/pydantic_history.py` from the ZIP. The [example](examples/pydantic_history.py) uses a simulated model and two local tools. The `control` case silently loses A. Both `drop` and `rewrite` catch the change before the third model call, even after resuming a simulated approval. Both tools have already run at that point. The check cannot undo their effects or tell you it is safe to retry.
+**Optional Pydantic AI example.** In a test environment with the wheel and `pydantic-ai-slim` 2.57.0, 2.83.0 or 2.84.0 already installed, run `python examples/pydantic_history.py` from the ZIP. The [example](examples/pydantic_history.py) uses a simulated model and two local tools. The `control` case silently loses A. Both `drop` and `rewrite` catch the change before the third model call, even after resuming a simulated approval. Both tools have already run at that point. The check cannot undo their effects or tell you it is safe to retry.
 
 ### Does a repair keep the real result?
 
