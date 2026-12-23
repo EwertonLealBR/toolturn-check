@@ -1,4 +1,4 @@
-"""Offline example for toolturn-check 0.6.0rc1 and Pydantic AI 2.57 / 2.83.
+"""Offline example for toolturn-check 0.6.0 and Pydantic AI 2.57 / 2.83 / 2.84.
 
 Run in an isolated test environment, without Python's -O flag. All data and
 tools are synthetic. The approval in this example is for a local stub only.
