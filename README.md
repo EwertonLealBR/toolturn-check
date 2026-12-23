@@ -19,7 +19,7 @@ toolturn-check --help
 
 ### Try it offline
 
-Use the preview ZIP for the examples on this page. Previous versions are on [Releases](https://github.com/EwertonLealBR/toolturn-check/releases).
+Use the [0.6.0rc1 offline ZIP](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.0rc1) for `examples/pydantic_history.py`, the CLI and the Node demo. For examples added after the preview, including the two-pass compaction test, use the [current source ZIP](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).
 
 - **ZIP** with the examples, 33 conversations and tests for Python, Node and Go. Extract it and open the folder containing this README. Try `python toolturn.py openai examples/parallel.json --at-most 2` or `node check-windows.mjs`. The Node demo catches a cut through a parallel batch.
 - **Python wheel** for the library, test helpers and CLI. Run `python -m pip install --no-index --no-deps ./toolturn_check-0.6.0rc1-py3-none-any.whl` in the download folder.

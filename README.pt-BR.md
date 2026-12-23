@@ -19,7 +19,7 @@ toolturn-check --help
 
 ## Experimente sem internet
 
-Use o ZIP da prévia para os exemplos desta página. As versões anteriores estão em [Releases](https://github.com/EwertonLealBR/toolturn-check/releases).
+Use o [ZIP offline da prévia 0.6.0rc1](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.0rc1) para `examples/pydantic_history.py`, o terminal e a demonstração em Node. Para os exemplos publicados depois da prévia, incluindo o teste de duas compactações, use o [ZIP do código atual](https://github.com/EwertonLealBR/toolturn-check/archive/refs/heads/main.zip).
 
 - **ZIP** com os exemplos, 33 conversas e testes para Python, Node e Go. Extraia e abra a pasta deste README. Rode `python toolturn.py openai examples/parallel.json --at-most 2` ou `node check-windows.mjs`. A demonstração em Node detecta um corte que separa chamadas paralelas das respostas.
 - **Wheel do Python** com a biblioteca, as funções de teste e o comando de terminal. Rode `python -m pip install --no-index --no-deps ./toolturn_check-0.6.0rc1-py3-none-any.whl` na pasta do download.
