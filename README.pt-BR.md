@@ -10,14 +10,27 @@ Mude o limite de mensagens e copie o teste em JSON. Em históricos válidos, `cu
 
 Para reproduzir um caso, abra **Testar este caso no terminal**. Baixe a entrada e execute o comando indicado na pasta do arquivo após instalar a ferramenta. **Copiar teste JSON** inclui os resultados esperados para testes. O comando lê apenas a entrada.
 
-## Instale em um ambiente de testes Python
+## Teste sem clonar o repositório
 
-Em um ambiente virtual, instale a wheel diretamente do GitHub. Ela inclui o comando de terminal e as quatro funções de teste do Python.
+Em um ambiente virtual novo, instale a versão 0.6.0. O pip confere o SHA-256 do arquivo. Depois, os testes abaixo rodam offline em Bash ou PowerShell 7.
 
 ```sh
-python -m pip install --no-index --no-deps https://github.com/EwertonLealBR/toolturn-check/releases/download/v0.6.0/toolturn_check-0.6.0-py3-none-any.whl
-toolturn-check --help
+python -m pip install --no-index --no-deps "https://github.com/EwertonLealBR/toolturn-check/releases/download/v0.6.0/toolturn_check-0.6.0-py3-none-any.whl#sha256=654f37b63c94823f3396e58ff73525d942b31b3378f0851b515ca88b8b1aa474"
 ```
+
+Duas ferramentas respondem na ordem inversa. Os IDs ainda formam pares. Este exemplo mínimo testa só o pareamento e deve devolver `"findings": []` e código de saída 0.
+
+```sh
+echo '{"messages":[{"role":"assistant","tool_calls":[{"id":"a"},{"id":"b"}]},{"role":"tool","tool_call_id":"b","content":"2"},{"role":"tool","tool_call_id":"a","content":"1"}]}' | python -I -m toolturn openai - --json
+```
+
+Agora retire a resposta de A. Rode este teste separadamente. Ele deve sair com código 1 e apontar `missing-result` em `/messages/0/tool_calls/0/id`.
+
+```sh
+echo '{"messages":[{"role":"assistant","tool_calls":[{"id":"a"},{"id":"b"}]},{"role":"tool","tool_call_id":"b","content":"2"}]}' | python -I -m toolturn openai - --json
+```
+
+[Use o validador na sua CI](#valide-o-histórico-na-ci) ou importe as quatro funções de teste da biblioteca.
 
 ## Teste os exemplos mais recentes
 
@@ -204,6 +217,8 @@ func TestMyTrimmer(t *testing.T) {
 
 ## Experimente
 
+Rode os exemplos a seguir na pasta extraída do ZIP ou no clone.
+
 ```sh
 python toolturn.py openai examples/parallel.json --keep 2
 python toolturn.py anthropic examples/broken.json
@@ -257,9 +272,17 @@ Nos dois formatos, `expand_range(1, 4)` devolve `(0, 5)` neste [exemplo com cinc
 
 O intervalo devolvido é o menor que cobre o trecho pedido e mantém cada grupo completo. O índice final fica de fora. Revise as mensagens extras, inclusive textos que acompanham resultados do Claude. Se elas precisarem ficar, cancele a edição. A função não remove nada. Históricos inválidos e intervalos vazios, invertidos ou fora dos limites geram `ValueError`. Use índices inteiros do mesmo histórico sem alterações.
 
-## Códigos de saída e limites
+## Valide o histórico na CI
 
-Códigos de saída são 0 para histórico sem problemas de pareamento, 1 para ocorrências e 2 para entrada inválida ou erro de uso. Rode `python -m unittest` para testar.
+Depois da instalação acima, faça seu teste salvar a requisição sintética que seria enviada ao modelo em `request.json`. Use um objeto com `messages` ou o próprio array de mensagens em UTF-8. Para Anthropic Messages, execute este comando como uma etapa da CI e preserve o código de saída.
+
+```sh
+python -I -m toolturn anthropic request.json --json
+```
+
+Para Chat Completions, troque `anthropic` por `openai`. Use `-` no lugar do arquivo para ler da entrada padrão. O código 0 indica pares íntegros, 1 indica problemas de pareamento e 2 indica uso ou entrada inválida. O relatório omite prompts, IDs, argumentos e resultados. O arquivo de entrada precisa caber na memória. Chaves JSON duplicadas são rejeitadas.
+
+No clone, rode `python -m unittest` para testar a biblioteca.
 
 O escopo cobre chamadas síncronas concluídas em Chat Completions e Anthropic Messages. Uma chamada em andamento aparece como pendente. Ficam fora do escopo chamadas assíncronas, ferramentas do servidor, Responses, deltas de streaming, logs brutos e validação completa da API. Os exemplos são fictícios.
 
