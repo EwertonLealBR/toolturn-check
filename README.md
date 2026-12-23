@@ -10,14 +10,27 @@ Change the message limit and copy the test JSON. For a valid history, `cut.simpl
 
 To replay a case, expand **Run this case in the terminal**. Download the request and use the displayed command in that folder after installing the CLI. **Copy test JSON** includes expected results for tests. The CLI reads only the request.
 
-### Install in a Python test environment
+### Try it without cloning this repository
 
-In a virtual environment, install the wheel directly from GitHub. It includes the CLI and all four Python checks.
+Install 0.6.0 in a fresh virtual environment. pip verifies the wheel's SHA-256. The checks below then run offline in Bash or PowerShell 7.
 
 ```sh
-python -m pip install --no-index --no-deps https://github.com/EwertonLealBR/toolturn-check/releases/download/v0.6.0/toolturn_check-0.6.0-py3-none-any.whl
-toolturn-check --help
+python -m pip install --no-index --no-deps "https://github.com/EwertonLealBR/toolturn-check/releases/download/v0.6.0/toolturn_check-0.6.0-py3-none-any.whl#sha256=654f37b63c94823f3396e58ff73525d942b31b3378f0851b515ca88b8b1aa474"
 ```
+
+Two tools reply in reverse order. Their IDs still match. This minimal pairing example should print `"findings": []` and exit 0.
+
+```sh
+echo '{"messages":[{"role":"assistant","tool_calls":[{"id":"a"},{"id":"b"}]},{"role":"tool","tool_call_id":"b","content":"2"},{"role":"tool","tool_call_id":"a","content":"1"}]}' | python -I -m toolturn openai - --json
+```
+
+Now drop the reply to A. Run this check separately. It should exit 1 and report `missing-result` at `/messages/0/tool_calls/0/id`.
+
+```sh
+echo '{"messages":[{"role":"assistant","tool_calls":[{"id":"a"},{"id":"b"}]},{"role":"tool","tool_call_id":"b","content":"2"}]}' | python -I -m toolturn openai - --json
+```
+
+[Check your own history in CI](#check-a-history-in-ci) or import the four test helpers from the library.
 
 ### Run the latest examples
 
@@ -269,14 +282,17 @@ With toolturn-check 0.5.0 or later, call `check(messages, "openai").expand_range
 
 The returned slice is the smallest one covering the request without splitting a tool exchange. The end is exclusive. Inspect any extra messages first, including text that shares a Claude message with a result. If they must stay, skip the edit. Nothing is removed automatically. Invalid histories and empty, reversed or out-of-bounds ranges raise `ValueError`. Use integer message indices from the same unmodified history.
 
-### CI and privacy
+### Check a history in CI
+
+After the install step above, have your test save the synthetic request it would send to the model as `request.json`. Supply a UTF-8 object with `messages` or the message array itself. For Anthropic Messages, run this command as its own CI step and preserve its exit code.
 
 ```sh
-python toolturn.py anthropic examples/valid-claude.json --json
-python -m unittest
+python -I -m toolturn anthropic request.json --json
 ```
 
-Use `-` for stdin. Optional `python -m pip install .` installs the `toolturn-check` command. Exit codes are 0 (no pairing issues), 1 (findings), 2 (usage or invalid input). JSON includes `messages` (count), `turns`, `findings` and `start` (null without a valid plan). Each finding has a stable code, JSON Pointer and optional related pointer. Outputs omit prompts, IDs, arguments and results. Load only files that fit in memory. CLI rejects duplicate JSON keys.
+For Chat Completions, replace `anthropic` with `openai`. Use `-` instead of a filename for stdin. Exit codes are 0 for intact pairs, 1 for findings and 2 for usage or invalid input. From a checkout, run `python -m unittest` to test the library.
+
+JSON includes `messages` (count), `turns`, `findings` and `start` (null without a valid plan). Each finding has a stable code, JSON Pointer and optional related pointer. Outputs omit prompts, IDs, arguments and results. Load only files that fit in memory. CLI rejects duplicate JSON keys.
 
 ### Why these checks?
 
