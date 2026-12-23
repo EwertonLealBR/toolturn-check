@@ -40,6 +40,12 @@ For the Pydantic AI, Responses API, [selective pruning](test_selective_pruning.p
 python -m unittest -v test_pydantic_stream test_responses_round test_selective_pruning
 ```
 
+### Can a gateway swap two results without breaking the IDs?
+
+Yes. A gateway can shorten both call IDs correctly, then attach the first answer to the wrong call. Each ID still appears once on each side. [This test](test_id_rewrite.py) gives each lookup a distinct input and answer so the mismatch is visible even when the replies arrive out of order.
+
+Run `python -m unittest -v test_id_rewrite` from the current source ZIP. To test your adapter, pass `batch(sources, replies)` through it and call `verify_batch(outgoing_messages, sources)` on the resulting Chat Completions messages. Use one synthetic batch with distinct source strings and a permutation of those strings as replies. The example assumes the gateway preserves the lookup arguments and answer text. It needs no API key.
+
 ### Can the second summary lose a tool round?
 
 Run `python -m unittest -v test_compaction` from the same source ZIP. In [this example](test_compaction.py) the previous summary shares a message with two tool calls. Dropping that message and its results leaves a valid history. Even the set of result IDs stays the same because a later round reuses them.

@@ -40,6 +40,12 @@ Para os exemplos de Pydantic AI, Responses API, [remoção de uma chamada espec�
 python -m unittest -v test_pydantic_stream test_responses_round test_selective_pruning
 ```
 
+## Um gateway pode trocar duas respostas sem quebrar o pareamento dos IDs?
+
+Sim. O gateway pode encurtar os dois IDs corretamente e depois atribuir a primeira resposta à chamada errada. Cada ID continua aparecendo uma vez de cada lado. [Este teste](test_id_rewrite.py) usa uma entrada e uma resposta distintas por consulta para detectar a troca mesmo quando as respostas chegam fora de ordem.
+
+Rode `python -m unittest -v test_id_rewrite` no ZIP do código atual. Para testar seu adaptador, passe `batch(sources, replies)` por ele e chame `verify_batch(outgoing_messages, sources)` com as mensagens resultantes de Chat Completions. Use um lote fictício com textos distintos em `sources` e os mesmos textos em qualquer ordem em `replies`. O exemplo pressupõe que o gateway preserve os argumentos das consultas e o texto das respostas. Dispensa chave de API.
+
 ## Uma rodada de ferramentas pode desaparecer no segundo resumo?
 
 Rode `python -m unittest -v test_compaction` no mesmo ZIP do código. [Neste exemplo](test_compaction.py), a mensagem com o resumo anterior também contém duas chamadas de ferramentas. Se ela e os resultados sumirem juntos, o histórico continua válido. Até o conjunto de IDs dos resultados permanece igual porque outra rodada reutiliza esses IDs.
