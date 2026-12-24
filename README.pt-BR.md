@@ -210,18 +210,22 @@ Os 1.664 casos sintéticos pressupõem uma resposta armazenada por chamada, poss
 
 ## Teste o corte em Go sem rede
 
-Na raiz do repositório, execute `go test -v examples/window_test.go` (Go 1.21+, apenas a biblioteca padrão). O [exemplo](examples/window_test.go) verifica 43 janelas de seis históricos válidos da OpenAI. O teste passa quando detecta que um corte simples separa um lote em `openai-parallel-reversed cap=2`.
+Na raiz do repositório, execute `go test -v examples/window_test.go` (Go 1.21+, apenas a biblioteca padrão). O [exemplo](examples/window_test.go) verifica 43 janelas de seis históricos válidos da OpenAI e 62 de onze históricos da Anthropic.
+
+Em `anthropic-with-followup-BA`, a última mensagem do usuário reúne dois resultados e uma pergunta. Se só couber uma mensagem, devolva uma fatia vazia. Manter essa mensagem sozinha deixaria os resultados sem as chamadas. O teste detecta esse erro e o corte que separa o lote em `openai-parallel-reversed cap=2`.
 
 Para verificar sua própria função `trim func([]message, int) []message`, acrescente este teste ao exemplo:
 
 ```go
 func TestMyTrimmer(t *testing.T) {
-    _, failures := checkWindows(t, trim)
+    _, failures := checkProviderWindows(t, "anthropic", trim)
     for _, failure := range failures {
         t.Error(failure)
     }
 }
 ```
+
+Para históricos da OpenAI, use `"openai"` ou continue chamando `checkWindows(t, trim)`. Se o provedor não tiver janelas correspondentes, a função informa uma falha. Preserve a entrada, inclusive os blocos internos.
 
 ## Experimente
 
