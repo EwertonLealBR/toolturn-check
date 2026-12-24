@@ -11,8 +11,14 @@ import (
 
 type message = map[string]any
 
-// checkWindows returns every mismatch so one split batch doesn't hide the rest.
+// checkWindows keeps the original OpenAI example working.
 func checkWindows(t *testing.T, trim func([]message, int) []message) (int, []string) {
+	t.Helper()
+	return checkProviderWindows(t, "openai", trim)
+}
+
+// checkProviderWindows returns every mismatch so one split batch doesn't hide the rest.
+func checkProviderWindows(t *testing.T, provider string, trim func([]message, int) []message) (int, []string) {
 	t.Helper()
 	data, err := os.ReadFile("../pairing-cases.json")
 	if err != nil {
@@ -32,7 +38,7 @@ func checkWindows(t *testing.T, trim func([]message, int) []message) (int, []str
 	var failures []string
 	checks := 0
 	for _, c := range corpus.Cases {
-		if c.Provider != "openai" || c.Starts == nil {
+		if c.Provider != provider || c.Starts == nil {
 			continue
 		}
 		// Decode fresh input for each call, independent of the expected messages.
@@ -61,6 +67,9 @@ func checkWindows(t *testing.T, trim func([]message, int) []message) (int, []str
 			}
 		}
 	}
+	if checks == 0 {
+		failures = append(failures, fmt.Sprintf("no valid windows for provider %q", provider))
+	}
 	return checks, failures
 }
 
@@ -77,4 +86,39 @@ func TestPlainSliceSplitsBatch(t *testing.T) {
 		t.Fatalf("missing %q in %v", split, failures)
 	}
 	t.Log(split)
+
+	checks, failures = checkProviderWindows(t, "anthropic", plainSlice)
+	const followup = "anthropic-with-followup-BA cap=1: want suffix starting at 3"
+	if checks != 62 || !slices.Contains(failures, followup) {
+		t.Fatalf("expected %q across 62 windows, got %d windows and %v", followup, checks, failures)
+	}
+	t.Log(followup)
+}
+
+func TestUnknownProviderFails(t *testing.T) {
+	checks, failures := checkProviderWindows(t, "anthopic", func(m []message, _ int) []message {
+		t.Fatal("unknown provider reached the trimmer")
+		return m
+	})
+	if checks != 0 || len(failures) == 0 {
+		t.Fatalf("provider typo went unnoticed: %d checks, %v", checks, failures)
+	}
+}
+
+func TestNestedMutationIsReported(t *testing.T) {
+	_, failures := checkProviderWindows(t, "anthropic", func(m []message, _ int) []message {
+		for _, row := range m {
+			blocks, _ := row["content"].([]any)
+			for _, item := range blocks {
+				if block, ok := item.(map[string]any); ok && block["type"] == "tool_result" {
+					delete(block, "content")
+				}
+			}
+		}
+		return nil
+	})
+	// The empty suffix is correct at cap=1, but changing a result is not.
+	if !slices.Contains(failures, "anthropic-with-followup-BA cap=1: mutated input") {
+		t.Fatal("missed a change inside a tool result")
+	}
 }

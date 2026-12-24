@@ -210,18 +210,22 @@ The 1,664 synthetic cases assume one stored result per call, possibly delayed, w
 
 ### Test a Go trimmer offline
 
-From the repository root, run `go test -v examples/window_test.go` (Go 1.21+, standard library only). The [example](examples/window_test.go) checks 43 windows across six valid OpenAI histories. The test passes when it catches a plain slice splitting a batch at `openai-parallel-reversed cap=2`.
+From the repository root, run `go test -v examples/window_test.go` (Go 1.21+, standard library only). The [example](examples/window_test.go) checks 43 windows across six valid OpenAI histories and 62 across eleven Anthropic histories.
+
+In `anthropic-with-followup-BA`, the last user message contains both results and a follow-up question. With room for one message, return an empty slice. Keeping that message alone loses the calls. The test catches this and the split batch at `openai-parallel-reversed cap=2`.
 
 To check your own `trim func([]message, int) []message`, add this test beside the example:
 
 ```go
 func TestMyTrimmer(t *testing.T) {
-    _, failures := checkWindows(t, trim)
+    _, failures := checkProviderWindows(t, "anthropic", trim)
     for _, failure := range failures {
         t.Error(failure)
     }
 }
 ```
+
+Use `"openai"` for OpenAI histories, or keep calling `checkWindows(t, trim)`. A provider with no matching windows returns a failure. Leave the input unchanged, including nested blocks.
 
 ### A two-message window that needs four
 
