@@ -18,16 +18,19 @@ def verify_turn_transform(candidate, history, *, is_user, message_key=None):
     Identify real questions on the application's messages before conversion
     to a provider format. With no question, require the entire list unchanged.
     Return the transformed list for further checks, e.g. earlier tool pairs.
+    Snapshot the protected messages before calling the transform. This checks
+    the returned history only and cannot undo side effects on external state.
     Messages must support deepcopy. By default, compare by value. Supply a
     pure message_key to compare a domain-specific representation instead.
     """
     if not isinstance(history, list) or not history:
         raise ValueError("expected a non-empty history list")
     start = next((i for i in reversed(range(len(history))) if is_user(history[i])), None)
+    # A callback can also reach the session through a closure or bound method.
+    expected = deepcopy(history if start is None else history[start:])
     result = candidate(deepcopy(history))
     if not isinstance(result, list) or not result:
         raise AssertionError("expected a non-empty result list")
-    expected = history if start is None else history[start:]
     actual = result if start is None else result[-len(expected):]
     if message_key is not None:
         expected = [message_key(m) for m in expected]
