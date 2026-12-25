@@ -12,11 +12,7 @@ To replay a case, expand **Run this case in the terminal**. Download the request
 
 ### Try it without cloning this repository
 
-Install 0.6.0 in a fresh virtual environment. pip verifies the wheel's SHA-256. The checks below then run offline in Bash or PowerShell 7.
-
-```sh
-python -m pip install --no-index --no-deps "https://github.com/EwertonLealBR/toolturn-check/releases/download/v0.6.0/toolturn_check-0.6.0-py3-none-any.whl#sha256=654f37b63c94823f3396e58ff73525d942b31b3378f0851b515ca88b8b1aa474"
-```
+In a fresh virtual environment, use the [0.6.1 install command with SHA-256 verification](https://github.com/EwertonLealBR/toolturn-check/blob/v0.6.1/INSTALL.md). The checks below run offline in Bash or PowerShell 7.
 
 Two tools reply in reverse order. Their IDs still match. This minimal pairing example should print `"findings": []` and exit 0.
 
@@ -56,10 +52,10 @@ Use synthetic Chat Completions rows. The check expects whole batches in order, w
 
 ### Try it offline
 
-The [0.6.0 offline ZIP](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.0) includes the two-pass compaction test and all examples. Install the optional libraries separately to run the Pydantic AI and LangChain integrations.
+The [0.6.1 offline ZIP](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.1) includes the two-pass compaction test and all examples. Install the optional libraries separately to run the Pydantic AI and LangChain integrations.
 
-- **ZIP** with the examples, 33 conversations and tests for Python, Node and Go. Extract it and open the folder containing this README. Try `python toolturn.py openai examples/parallel.json --at-most 2` or `node check-windows.mjs`. The Node demo catches a cut through a parallel batch.
-- **Python wheel** for the library, test helpers and CLI. Run `python -m pip install --no-index --no-deps ./toolturn_check-0.6.0-py3-none-any.whl` in the download folder.
+- **ZIP** with the examples, 35 conversations and tests for Python, Node and Go. Extract it and open the folder containing this README. Try `python toolturn.py openai examples/parallel.json --at-most 2` or `node check-windows.mjs`. The Node demo catches a cut through a parallel batch.
+- **Python wheel** for the library, test helpers and CLI. Run `python -m pip install --no-index --no-deps ./toolturn_check-0.6.1-py3-none-any.whl` in the download folder.
 
 ### Check your own Python code
 
