@@ -12,11 +12,7 @@ Para reproduzir um caso, abra **Testar este caso no terminal**. Baixe a entrada 
 
 ## Teste sem clonar o repositório
 
-Em um ambiente virtual novo, instale a versão 0.6.0. O pip confere o SHA-256 do arquivo. Depois, os testes abaixo rodam offline em Bash ou PowerShell 7.
-
-```sh
-python -m pip install --no-index --no-deps "https://github.com/EwertonLealBR/toolturn-check/releases/download/v0.6.0/toolturn_check-0.6.0-py3-none-any.whl#sha256=654f37b63c94823f3396e58ff73525d942b31b3378f0851b515ca88b8b1aa474"
-```
+Em um ambiente virtual novo, use o [comando de instalação da versão 0.6.1 com verificação SHA-256](https://github.com/EwertonLealBR/toolturn-check/blob/v0.6.1/INSTALL.md). Os testes abaixo rodam offline no Bash ou PowerShell 7.
 
 Duas ferramentas respondem na ordem inversa. Os IDs ainda formam pares. Este exemplo mínimo testa só o pareamento e deve devolver `"findings": []` e código de saída 0.
 
@@ -56,10 +52,10 @@ Use mensagens fictícias no formato Chat Completions. O teste exige lotes inteir
 
 ## Experimente sem internet
 
-O [ZIP offline da versão 0.6.0](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.0) inclui o teste de duas compactações e todos os exemplos. Para executar as integrações com Pydantic AI e LangChain, instale as bibliotecas opcionais separadamente.
+O [ZIP offline da versão 0.6.1](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.1) inclui o teste de duas compactações e todos os exemplos. Para executar as integrações com Pydantic AI e LangChain, instale as bibliotecas opcionais separadamente.
 
-- **ZIP** com os exemplos, 33 conversas e testes para Python, Node e Go. Extraia e abra a pasta deste README. Rode `python toolturn.py openai examples/parallel.json --at-most 2` ou `node check-windows.mjs`. A demonstração em Node detecta um corte que separa chamadas paralelas das respostas.
-- **Wheel do Python** com a biblioteca, as funções de teste e o comando de terminal. Rode `python -m pip install --no-index --no-deps ./toolturn_check-0.6.0-py3-none-any.whl` na pasta do download.
+- **ZIP** com os exemplos, 35 conversas e testes para Python, Node e Go. Extraia e abra a pasta deste README. Rode `python toolturn.py openai examples/parallel.json --at-most 2` ou `node check-windows.mjs`. A demonstração em Node detecta um corte que separa chamadas paralelas das respostas.
+- **Wheel do Python** com a biblioteca, as funções de teste e o comando de terminal. Rode `python -m pip install --no-index --no-deps ./toolturn_check-0.6.1-py3-none-any.whl` na pasta do download.
 
 ### Teste seu próprio código em Python
 
