@@ -90,6 +90,30 @@ class NativeTurnTests(unittest.TestCase):
             self.verify(rewrite)
         self.assertEqual(self.history[5].content, {"value": ["A"]})
 
+    def test_session_reference_cannot_rewrite_expected_turn(self):
+        for start in (3, 4):
+            for key in (None, lambda m: m.content):
+                with self.subTest(start=start, keyed=key is not None):
+                    session = deepcopy(self.history[start:])
+
+                    def transform(messages):
+                        session[-1].content["value"].clear()
+                        return session
+
+                    with self.assertRaisesRegex(AssertionError, "unchanged"):
+                        verify_turn_transform(
+                            transform, session, is_user=lambda m: m.kind == "question",
+                            message_key=key,
+                        )
+
+    def test_session_truncation_cannot_shorten_expected_turn(self):
+        def transform(messages):
+            self.history.pop()
+            return self.history
+
+        with self.assertRaisesRegex(AssertionError, "active turn"):
+            self.verify(transform)
+
     def test_no_question_freezes_entire_history(self):
         remaining = self.history[4:]
         self.verify(lambda ms: ms, remaining)
