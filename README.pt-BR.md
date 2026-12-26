@@ -204,6 +204,8 @@ Na raiz do projeto, rode `python -m unittest test_result_owners`. Para conferir 
 
 Os 1.664 casos sintéticos pressupõem uma resposta armazenada por chamada, possivelmente atrasada, com nome opcional. Cada resposta vem depois de sua chamada. Ficam de fora históricos ambíguos, duplicatas e chamadas interrompidas. Este teste confere o histórico armazenado antes de montar o resumo. A CLI continua verificando mensagens síncronas.
 
+Se o seu resumidor promete preservar todas as respostas mesmo quando há várias combinações possíveis, use `verify_owners(assign, include_ambiguous=True)`. São 7.940 históricos ao todo. Por exemplo, três chamadas `search, read, read` seguidas de respostas `read, None, read` aceitam tanto `[1, 0, 2]` quanto `[2, 0, 1]`. A resposta sem nome precisa ficar com a busca para sobrar espaço para as duas leituras. O teste verifica a compatibilidade nesses exemplos. Ele não identifica qual leitura produziu cada resposta. Mantenha o padrão se o sistema rejeita históricos ambíguos de propósito.
+
 ## Teste o corte em Go sem rede
 
 Na raiz do repositório, execute `go test -v examples/window_test.go` (Go 1.21+, apenas a biblioteca padrão). O [exemplo](examples/window_test.go) verifica 43 janelas de seis históricos válidos da OpenAI e 62 de onze históricos da Anthropic.
