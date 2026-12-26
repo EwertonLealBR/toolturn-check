@@ -153,7 +153,7 @@ def _assignments(calls, results):
             yield [start for start, _ in order]
 
 
-def _unique_cases():
+def _owner_cases(include_ambiguous):
     for n in range(1, 5):
         for positions in combinations(range(2 * n), n):
             # A prefix with more results than calls cannot have a full match.
@@ -164,28 +164,31 @@ def _unique_cases():
                 calls = list(zip(positions, tools))
                 for names in product((*_NAMES, None), repeat=n):
                     results = list(zip(ends, names))
-                    matches = _assignments(calls, results)
-                    first = next(matches, None)
-                    if first is not None and next(matches, None) is None:
-                        yield calls, results, first
+                    matches = list(_assignments(calls, results))
+                    if len(matches) == 1 or (include_ambiguous and matches):
+                        yield calls, results, matches
 
 
-def verify_owners(assign):
-    """Check unique assignments of delayed results to calls sharing one ID.
+def verify_owners(assign, *, include_ambiguous=False):
+    """Check assignments of delayed results to calls sharing one ID.
 
     Pass two lists of (position, name) to assign, calls first. A result
     name may be None. Expect call positions in result order. Return the
-    number of unambiguous histories checked.
+    number of histories checked. By default only unique matches are tested.
+    Set include_ambiguous=True to also accept any complete assignment when
+    several are possible. This cannot establish the original call identity.
     """
     checked = 0
-    for calls, results, expected in _unique_cases():
+    for calls, results, matches in _owner_cases(include_ambiguous):
         left, right = calls.copy(), results.copy()
         actual = assign(left, right)
         label = f"calls={calls} results={results}"
         if left != calls or right != results:
             raise AssertionError(f"{label}: mutated input")
         if (not isinstance(actual, list) or any(type(i) is not int for i in actual)
-                or actual != expected):
-            raise AssertionError(f"{label}: expected owners {expected}")
+                or actual not in matches):
+            if len(matches) == 1:
+                raise AssertionError(f"{label}: expected owners {matches[0]}")
+            raise AssertionError(f"{label}: expected a complete assignment from {matches}")
         checked += 1
     return checked

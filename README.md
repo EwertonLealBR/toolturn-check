@@ -204,6 +204,8 @@ Run `python -m unittest test_result_owners` from the checkout. To check your own
 
 The 1,664 synthetic cases assume one stored result per call, possibly delayed, with an optional name. Every result follows its call. Ambiguous histories, duplicates and interrupted calls are excluded. This checks stored history before rendering a summary. The CLI still checks synchronous messages.
 
+If your summarizer promises to retain every result even when several assignments fit, run `verify_owners(assign, include_ambiguous=True)`. This checks 7,940 histories in total. For example, three calls named `search, read, read` followed by results named `read, None, read` allow both `[1, 0, 2]` and `[2, 0, 1]`. The unnamed result must take the search slot to leave both reads available. Passing proves compatibility on these fixtures only. It cannot tell which read actually produced which result. Keep the default if your system intentionally rejects ambiguous histories.
+
 ### Test a Go trimmer offline
 
 From the repository root, run `go test -v examples/window_test.go` (Go 1.21+, standard library only). The [example](examples/window_test.go) checks 43 windows across six valid OpenAI histories and 62 across eleven Anthropic histories.
