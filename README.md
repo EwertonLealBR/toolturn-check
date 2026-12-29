@@ -42,6 +42,8 @@ Yes. A gateway can shorten both call IDs correctly, then attach the first answer
 
 Run `python -m unittest -v test_id_rewrite` from the current source ZIP. To test your adapter, pass `batch(sources, replies)` through it and call `verify_batch(outgoing_messages, sources)` on the resulting Chat Completions messages. Use one synthetic batch with distinct source strings and a permutation of those strings as replies. The example assumes the gateway preserves the lookup arguments and answer text. It needs no API key.
 
+**Recovering a missing result ID.** If your adapter supports this, import `verify_reply_recovery` from `test_id_rewrite` in the checkout and run `verify_reply_recovery(convert)`. The callback takes a fresh list of messages and returns a complete Chat Completions batch. Keep incomplete input offline. For two or three lookups, the helper tries every reply order with all IDs present (8 controls) and with one reply ID omitted (22 cases). If the second reply explicitly belongs to A, the first cannot take A just because it arrived first. IDs may change and replies may move. Each lookup must still take only the same source. JSON whitespace may change. Preserve the answer text. Skip this example if your adapter intentionally rejects missing IDs. It cannot infer the owner of arbitrary real results.
+
 ### Can the second summary lose a tool round?
 
 Run `python -m unittest -v test_compaction` from the same source ZIP. In [this example](test_compaction.py) the previous summary shares a message with two tool calls. Dropping that message and its results leaves a valid history. Even the set of result IDs stays the same because a later round reuses them.
