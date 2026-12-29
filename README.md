@@ -178,6 +178,25 @@ await verifyRepair(repair);
 
 Your async function receives a fresh message list. Keep one copy of the real result, cancel the missing call with `[cancelled]`, and leave the input unchanged. The check repeats the repair and tries an intact conversation with results in reverse order. To see examples that pass and fail, run `node --test examples/repair.test.mjs` in the checkout. Importing [that test file](examples/repair.test.mjs) also runs its tests.
 
+### Did all eight results survive?
+
+A renderer can keep eight matching IDs but replace the eighth answer with a placeholder. Try [delivery.mjs](examples/delivery.mjs) with Node 18+ to check exact output by ID. Save it next to your test. This control just flattens the rows.
+
+```js
+import { verifyDelivery } from './delivery.mjs';
+
+const checked = await verifyDelivery(async ({ calls, groups }) => {
+  return groups.flat();
+});
+console.log(checked); // 24
+```
+
+To see a silent failure, insert `if (groups.length > 7) groups[7][0].value = 'unavailable';` just before the return. The result count stays the same. The check stops at eight calls stored separately.
+
+Replace the callback body with your offline renderer. Store `calls` together, then store each group as one message. Return the rendered results as an array of `{ id, value }` in any order. Each call has an ID, the name `read` and an input object. Values are synthetic strings. Do not execute the calls.
+
+The 24 cases combine 3, 7, 8 and 12 calls, forward and reverse arrivals, and results stored together, in pairs or individually. The first discrepancy stops the check. Use this for a complete batch that should fit without rewriting IDs or text. It checks result delivery only. Test call preservation, message order and budget handling separately.
+
 ### What if a turn stops after only B replies?
 
 A, B and C were requested. B already finished. Adding a closing message still leaves A and C unanswered. This [NimbleBrain case](https://github.com/NimbleBrainInc/nimblebrain-agent/issues/63) inspired a standalone test for [LanguageModelV4Prompt](https://github.com/vercel/ai/blob/1a82df1c7b6239f4cefe9fb73c357b3a6529c629/packages/provider/src/language-model/v4/language-model-v4-prompt.ts) in `@ai-sdk/provider` 4.0.17.
