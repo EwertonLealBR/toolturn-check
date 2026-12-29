@@ -39,12 +39,77 @@ def verify_batch(messages, sources):
     remaining = set(sources)
     for call in calls:
         fn = call["function"]
-        source = json.loads(fn["arguments"])["source"]
+        try:
+            args = json.loads(fn["arguments"])
+        except (KeyError, TypeError, ValueError):
+            raise AssertionError("invalid lookup arguments") from None
+        if not isinstance(args, dict) or set(args) != {"source"} or not isinstance(args["source"], str):
+            raise AssertionError("unexpected lookup arguments")
+        source = args["source"]
         if fn["name"] != "lookup" or source not in remaining:
             raise AssertionError("unexpected or repeated lookup")
         remaining.remove(source)
         if results[call["id"]] != "answer:" + source:
             raise AssertionError("wrong result owner")
+
+
+def verify_reply_recovery(convert):
+    """Exercise adapters that promise to recover one missing result ID.
+
+    Pass a fresh internal batch to convert, never to a provider. The output
+    must be a complete Chat Completions batch. Reordering and new IDs are OK.
+    """
+    checked = 0
+    for count in (2, 3):
+        sources = ("west", "east", "north")[:count]
+        ids = dict(zip(sources, ("call_72", "call_19", "call_51")))
+        for order in permutations(sources):
+            for missing in (None, *range(count)):
+                messages = batch(sources, order)
+                for call in messages[0]["tool_calls"]:
+                    call["id"] = ids[call["id"]]
+                for reply in messages[1:]:
+                    reply["tool_call_id"] = ids[reply["tool_call_id"]]
+                if missing is not None:
+                    del messages[missing + 1]["tool_call_id"]
+                outgoing = convert(messages)
+                try:
+                    verify_batch(outgoing, sources)
+                except AssertionError as exc:
+                    label = f"replies={order}, missing_position={missing}"
+                    raise AssertionError(f"{label}: {exc}") from exc
+                checked += 1
+    return checked
+
+
+class ReplyRecoveryTests(unittest.TestCase):
+    def test_remaining_id_after_reserving_explicit_replies(self):
+        def recover(messages):
+            calls = {call["id"] for call in messages[0]["tool_calls"]}
+            used = {m.get("tool_call_id") for m in messages[1:]}
+            for reply in messages[1:]:
+                if "tool_call_id" not in reply:
+                    (reply["tool_call_id"],) = calls - used
+            return [messages[0], *reversed(messages[1:])]
+
+        self.assertEqual(verify_reply_recovery(recover), 30)
+
+    def test_first_free_id_can_steal_a_later_reply(self):
+        def first_free(messages):
+            free = [call["id"] for call in messages[0]["tool_calls"]]
+            for reply in messages[1:]:
+                if reply.get("tool_call_id") not in free:
+                    reply["tool_call_id"] = free[0]
+                free.remove(reply["tool_call_id"])
+            self.assertFalse(check(messages, "openai").findings)
+            return messages
+
+        with self.assertRaisesRegex(AssertionError, "missing_position=0: wrong result owner"):
+            verify_reply_recovery(first_free)
+
+    def test_unrepaired_history_is_rejected(self):
+        with self.assertRaisesRegex(AssertionError, "missing_position=0: invalid-result"):
+            verify_reply_recovery(lambda rows: rows)
 
 
 class RewriteTests(unittest.TestCase):
@@ -61,6 +126,26 @@ class RewriteTests(unittest.TestCase):
                 for reply in messages[1:]:
                     reply["tool_call_id"] = ids[reply["tool_call_id"]]
                 verify_batch(messages, self.sources)
+
+    def test_changed_lookup_arguments_do_not_pass_as_a_rewrite(self):
+        messages = batch(self.sources, self.sources)
+        fn = messages[0]["tool_calls"][0]["function"]
+        original = json.loads(fn["arguments"])
+        fn["arguments"] = json.dumps(original, indent=2)
+        verify_batch(messages, self.sources)
+        for changed in ({**original, "limit": 1}, {}, [], {"source": []}):
+            fn["arguments"] = json.dumps(changed)
+            with self.assertRaisesRegex(AssertionError, "lookup arguments"):
+                verify_batch(messages, self.sources)
+
+    def test_malformed_arguments_report_the_case_without_showing_data(self):
+        def corrupt(messages):
+            messages[0]["tool_calls"][0]["function"]["arguments"] = "private"
+            return messages
+
+        with self.assertRaisesRegex(AssertionError, "missing_position=None: invalid lookup arguments") as error:
+            verify_reply_recovery(corrupt)
+        self.assertNotIn("private", str(error.exception))
 
     def test_shared_prefix_loses_a_call(self):
         messages = batch(self.sources, self.sources)
