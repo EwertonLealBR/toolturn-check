@@ -1,4 +1,4 @@
-"""Offline example for synchronous function calls in one completed response.
+"""Offline example for synchronous function and custom tool calls in one completed response.
 
 Run with: python -m unittest -v test_responses_round
 Guide: https://developers.openai.com/api/docs/guides/function-calling
@@ -16,36 +16,50 @@ def _field(item, key):
 
 
 def check_round(output, results):
-    """Check response.output against just the new function_call_output items.
+    """Check response.output against just the new results for this round.
 
     Pass [] for results if the loop stopped. Paths refer to {output, results}.
-    Only IDs are checked. Preserve the original items for the actual request.
+    Check IDs first, then output types when pairing is unambiguous. Preserve the original items for the actual request.
     """
     if not isinstance(output, list) or not isinstance(results, list):
         raise TypeError("expected output and results lists")
 
     calls = []
+    expected = {}
     messages = [{"role": "assistant", "tool_calls": calls}]
     paths = {None: None}
     for index, item in enumerate(output):
         kind = _field(item, "type")
         if kind in ("reasoning", "message"):
             continue
-        if (kind != "function_call" or _field(item, "status") not in (None, "completed")
+        if (kind not in ("function_call", "custom_tool_call")
+                or _field(item, "status") not in (None, "completed")
                 or _field(item, "async") or _field(item, "async_")):
             raise ValueError(f"unsupported or unfinished item at /output/{index}")
         paths[f"/0/tool_calls/{len(calls)}/id"] = f"/output/{index}/call_id"
-        calls.append({"id": _field(item, "call_id")})
+        key = _field(item, "call_id")
+        calls.append({"id": key})
+        if isinstance(key, str):
+            expected[key] = (kind + "_output", index)
 
     for index, item in enumerate(results):
-        if (_field(item, "type") != "function_call_output"
+        if (_field(item, "type") not in ("function_call_output", "custom_tool_call_output")
                 or _field(item, "status") not in (None, "completed")):
-            raise ValueError(f"expected a finished function output at /results/{index}")
+            raise ValueError(f"expected a finished tool output at /results/{index}")
         paths[f"/{len(messages)}/tool_call_id"] = f"/results/{index}/call_id"
         messages.append({"role": "tool", "tool_call_id": _field(item, "call_id")})
 
-    return tuple(Finding(f.code, paths[f.path], paths[f.related])
-                 for f in check(messages, "openai").findings)
+    findings = check(messages, "openai").findings
+    if findings:
+        return tuple(Finding(f.code, paths[f.path], paths[f.related]) for f in findings)
+
+    mismatches = []
+    for index, item in enumerate(results):
+        output_type, call_index = expected[messages[index + 1]["tool_call_id"]]
+        if _field(item, "type") != output_type:
+            mismatches.append(Finding("wrong-output-type", f"/results/{index}/type",
+                                      f"/output/{call_index}/type"))
+    return tuple(mismatches)
 
 
 def _call(key):
@@ -69,6 +83,43 @@ class ResponsesRound(unittest.TestCase):
         results = [_result("b"), _result("a")]
         self.assertEqual(check_round(output, results), ())
         self.assertEqual([r["call_id"] for r in results], ["b", "a"])
+
+    def test_custom_and_function_results_may_arrive_in_reverse_order(self):
+        call = SimpleNamespace(type="custom_tool_call", id="ctc_1", call_id="a", async_=False)
+        output = [call, {"type": "reasoning"}, _call("b")]
+        result = {"type": "custom_tool_call_output", "call_id": "a", "output": "private"}
+        self.assertEqual(check_round(output, [_result("b"), result]), ())
+        self.assertEqual(check_round(output, [_result("b")]),
+                         (Finding("missing-result", "/output/0/call_id"),))
+        self.assertEqual(check_round([], [result]), (Finding("orphan-result", "/results/0/call_id"),))
+
+    def test_correct_ids_can_hide_swapped_output_types(self):
+        output = [{"type": "reasoning"}, {"type": "custom_tool_call", "call_id": "a"}, _call("b")]
+        results = [SimpleNamespace(type="custom_tool_call_output", call_id="b"), _result("a")]
+        self.assertEqual(check_round(output, results), (
+            Finding("wrong-output-type", "/results/0/type", "/output/2/type"),
+            Finding("wrong-output-type", "/results/1/type", "/output/1/type"),
+        ))
+
+    def test_shortening_ids_can_make_a_mixed_batch_ambiguous(self):
+        prefix = "call_" + "a" * 59
+        output = [_call(prefix + "1"), {"type": "custom_tool_call", "call_id": prefix + "2"}]
+        results = [{"type": "custom_tool_call_output", "call_id": prefix + "2"}, _result(prefix + "1")]
+        self.assertEqual(check_round(output, results), ())
+        output[0].call_id = output[1]["call_id"] = prefix
+        results[0]["call_id"] = results[1]["call_id"] = prefix
+        self.assertEqual(check_round(output, results), (
+            Finding("duplicate-call", "/output/1/call_id", "/output/0/call_id"),
+            Finding("duplicate-result", "/results/1/call_id", "/results/0/call_id"),
+        ))
+
+    def test_custom_items_reject_async_and_unfinished_results(self):
+        for call in ({"type": "custom_tool_call", "async": True},
+                     SimpleNamespace(type="custom_tool_call", async_=True)):
+            with self.assertRaisesRegex(ValueError, "/output/0"):
+                check_round([call], [])
+        with self.assertRaisesRegex(ValueError, "/results/0"):
+            check_round([], [{"type": "custom_tool_call_output", "status": "incomplete"}])
 
     def test_item_id_is_not_the_call_id(self):
         self.assertEqual(check_round([_call("a")], [_result("fc_a")]), (
