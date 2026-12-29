@@ -81,6 +81,12 @@ Replace `current_turn` with your function. Try `lambda messages: messages[-1:]` 
 
 With Pydantic AI, a restored run can have the right output but a missing reply in its conversation. [Compare a snapshot with the restored turn](test_pydantic_stream.py) after a JSON round trip. The example checks tool IDs and the complete sequence of parts, so it also catches a missing text reply or a whole lost round. Run `python -m unittest -v test_pydantic_stream` without the SDK. The example covers dedicated user prompts, text, tool calls and returns. Mixed messages and retries are outside its scope.
 
+If IDs match, the example still checks the parts after the last user prompt. It distinguishes a missing final text message from identical parts grouped differently. Both fail the strict check. Part numbers start at 1 and count across messages in that turn. The error omits the content and IDs.
+
+With `pydantic-ai-slim` installed, run `python test_pydantic_stream.py --compare-reads` from the checkout. You can also copy the linked file beside your tests with toolturn-check 0.6.1 installed. The wheel omits the example. It uses a local `FunctionModel` and eight synthetic conversations. No API key is needed.
+
+In 2.83.0, 2.84.0 and 2.85.0, both failures involved trimming history and first reading `stream.result` inside the block. Text lost its last reply and structured output left an orphan result. All four cases that waited until after the block passed. Every case saves JSON after exit. The comparison exits with 1 on a mismatch and 0 if all eight pass.
+
 ### Did the second response ask for another function?
 
 With the [Responses API](https://developers.openai.com/api/docs/guides/function-calling), a lookup can return enough information for the model to request a cost estimate. If the loop exits after the lookup, the estimate stays unanswered. Run `python -m unittest -v test_responses_round` from a checkout or copy [this test](test_responses_round.py) beside your own tests with toolturn-check 0.5.0 installed.
