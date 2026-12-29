@@ -1,7 +1,8 @@
 """Did a completed turn survive storage? No SDK needed for the fixture tests.
 
 Run python -m unittest -v test_pydantic_stream from the checkout.
-For Pydantic AI 2.83 and 2.84, take a snapshot after draining the stream.
+With Pydantic AI 2.83 to 2.85, try python test_pydantic_stream.py --compare-reads.
+For a new question, take a snapshot after draining the stream.
 
     from copy import deepcopy
     from test_pydantic_stream import assert_saved_turn
@@ -47,6 +48,26 @@ def _parts(messages, label):
     return parts
 
 
+def _difference(expected, saved):
+    """Explain a failed comparison without printing IDs or payloads."""
+    for start in reversed(range(len(saved))):
+        if saved[start][0].part_kind == "user-prompt":
+            break
+    else:
+        return "no user prompt in restored history"
+    actual = saved[start:]
+    left = [part for group in expected for part in group]
+    right = [part for group in actual for part in group]
+    for i, (a, b) in enumerate(zip(left, right), 1):
+        if a != b:
+            return f"first difference at part {i}"
+    if expected[-1][0].part_kind == "text" and len(left) - len(right) == len(expected[-1]):
+        return "missing final text"
+    if len(left) != len(right):
+        return f"expected {len(left)} parts, got {len(right)}"
+    return "same parts in different groups"
+
+
 def assert_saved_turn(emitted, restored):
     """For a completed synchronous turn, require identical parts at the end.
 
@@ -60,7 +81,8 @@ def assert_saved_turn(emitted, restored):
         raise ValueError("expected a question and a completed reply")
     saved = _parts(restored, "restored")
     if saved[-len(expected):] != expected:
-        raise AssertionError("restored: turn changed or incomplete")
+        detail = _difference(expected, saved)
+        raise AssertionError(f"restored: turn changed or incomplete ({detail})")
 
 
 def _message(kind, part, *ids):
@@ -103,3 +125,107 @@ class SavedTurn(unittest.TestCase):
         with self.assertRaises(AssertionError) as caught:
             assert_saved_turn([self.ask, self.reply], [self.ask, other])
         self.assertNotIn("changed value", str(caught.exception))
+
+    def test_regrouped_returns_still_fail_in_either_direction(self):
+        together = [self.ask, self.calls, self.returns, self.reply]
+        separate = [Obj(kind="request", parts=[p]) for p in self.returns.parts]
+        split = [self.ask, self.calls, *separate, self.reply]
+        for before, after in ((together, split), (split, together)):
+            with self.assertRaisesRegex(AssertionError, "same parts in different groups"):
+                assert_saved_turn(before, [self.ask, self.reply, *after])
+            with self.assertRaisesRegex(AssertionError, "missing final text"):
+                assert_saved_turn(before, after[:-1])
+
+    def test_missing_final_text_after_valid_tool_results(self):
+        turn = [self.ask, self.calls, self.returns, self.reply]
+        with self.assertRaisesRegex(AssertionError, "missing final text"):
+            assert_saved_turn(turn, [self.ask, self.reply, *turn[:-1]])
+
+    def test_changed_return_with_missing_text_is_not_only_a_missing_tail(self):
+        turn = [self.ask, self.calls, self.returns, self.reply]
+        changed = _message("request", "tool-return", "b", "a")
+        changed.parts[0].content = "private"
+        with self.assertRaisesRegex(AssertionError, r"first difference at part 4\)$"):
+            assert_saved_turn(turn, [self.ask, self.calls, changed])
+
+    def test_reordered_returns_are_not_just_regrouped(self):
+        turn = [self.ask, self.calls, self.returns]
+        with self.assertRaisesRegex(AssertionError, r"first difference at part 4\)$"):
+            assert_saved_turn(turn, [self.ask, self.calls, _message("request", "tool-return", "a", "b")])
+
+    def test_empty_history_and_extra_reply(self):
+        turn = [self.ask, self.reply]
+        with self.assertRaisesRegex(AssertionError, "no user prompt"):
+            assert_saved_turn(turn, [])
+        with self.assertRaisesRegex(AssertionError, "expected 2 parts, got 3"):
+            assert_saved_turn(turn, [*turn, self.reply])
+
+
+async def _compare_reads():
+    """Vary first access, always save after the stream closes."""
+    from copy import deepcopy
+    from pydantic import BaseModel
+    from pydantic_ai import Agent, AgentRunResult
+    from pydantic_ai.capabilities import ProcessHistory
+    from pydantic_ai.messages import ModelRequest, ModelResponse, TextPart, UserPromptPart
+    from pydantic_ai.models.function import DeltaToolCall, FunctionModel
+
+    class Count(BaseModel):
+        n: int
+
+    async def run(structured, trim, early):
+        output = Count if structured else str
+
+        class StoredRun(BaseModel):
+            result: AgentRunResult[output]
+
+        async def answer(messages, info):
+            if structured:
+                name = info.output_tools[0].name
+                yield {0: DeltaToolCall(name=name, json_args='{"n":1}', tool_call_id="a")}
+            else:
+                yield "answer"
+
+        prior = [ModelRequest(parts=[UserPromptPart("old")]), ModelResponse(parts=[TextPart("past")])]
+        caps = [ProcessHistory(lambda messages: messages[-1:])] if trim else []
+        agent = Agent(FunctionModel(stream_function=answer), capabilities=caps, output_type=output)
+        async with agent.run_stream("now", message_history=prior) as stream:
+            await stream.get_output()
+            expected = deepcopy(stream.new_messages())
+            if early:
+                _ = stream.result
+        saved = StoredRun(result=stream.result).model_dump_json()
+        restored = StoredRun.model_validate_json(saved).result.conversation.messages
+        try:
+            assert_saved_turn(expected, restored)
+        except AssertionError as error:
+            return str(error)
+        return "ok"
+
+    failed = False
+    print("output history first-read check")
+    for structured in (False, True):
+        for trim in (False, True):
+            for early in (False, True):
+                result = await run(structured, trim, early)
+                print("structured" if structured else "text", "trim" if trim else "full",
+                      "inside" if early else "after", result)
+                failed |= result != "ok"
+    return int(failed)
+
+
+if __name__ == "__main__":
+    import sys
+
+    if len(sys.argv) == 1:
+        unittest.main()
+    if sys.argv[1:] != ["--compare-reads"]:
+        print("usage: python test_pydantic_stream.py [--compare-reads]", file=sys.stderr)
+        sys.exit(2)
+    import asyncio
+
+    try:
+        sys.exit(asyncio.run(_compare_reads()))
+    except ImportError:
+        print("This comparison needs pydantic-ai-slim (tested with 2.83 to 2.85).", file=sys.stderr)
+        sys.exit(2)
