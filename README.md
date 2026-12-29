@@ -54,7 +54,7 @@ Use synthetic Chat Completions rows. The check expects whole batches in order, w
 
 ### Try it offline
 
-The [0.6.1 offline ZIP](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.1) includes the two-pass compaction test and all examples. Install the optional libraries separately to run the Pydantic AI and LangChain integrations.
+The [0.6.1 offline ZIP](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.1) includes the two-pass compaction test and the examples from that release. Install the optional libraries separately to run the Pydantic AI and LangChain integrations.
 
 - **ZIP** with the examples, 35 conversations and tests for Python, Node and Go. Extract it and open the folder containing this README. Try `python toolturn.py openai examples/parallel.json --at-most 2` or `node check-windows.mjs`. The Node demo catches a cut through a parallel batch.
 - **Python wheel** for the library, test helpers and CLI. Run `python -m pip install --no-index --no-deps ./toolturn_check-0.6.1-py3-none-any.whl` in the download folder.
@@ -205,6 +205,8 @@ Four calls reuse one ID. An earlier completed pair changes where a late result l
 Run `python -m unittest test_result_owners` from the checkout. To check your own summarizer, import `verify_owners` from [toolturn_contracts](toolturn_contracts.py) and call `verify_owners(assign)`. Your callback receives two lists of `(position, name)` pairs, calls first and results second. Return a list of call positions in result order. For example, calls `[(0, "read"), (1, "search")]` and results `[(2, None), (3, "read")]` require `[1, 0]`.
 
 The 1,664 synthetic cases assume one stored result per call, possibly delayed, with an optional name. Every result follows its call. Ambiguous histories, duplicates and interrupted calls are excluded. This checks stored history before rendering a summary. The CLI still checks synchronous messages.
+
+The next option requires the current source or the [0.7.0rc1 prerelease](https://github.com/EwertonLealBR/toolturn-check/releases). The 0.6.1 package only supports the default call. The missing-ID example needs the test file in the ZIP.
 
 If your summarizer promises to retain every result even when several assignments fit, run `verify_owners(assign, include_ambiguous=True)`. This checks 7,940 histories in total. For example, three calls named `search, read, read` followed by results named `read, None, read` allow both `[1, 0, 2]` and `[2, 0, 1]`. The unnamed result must take the search slot to leave both reads available. Passing proves compatibility on these fixtures only. It cannot tell which read actually produced which result. Keep the default if your system intentionally rejects ambiguous histories.
 

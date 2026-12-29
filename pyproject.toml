@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "toolturn-check"
-version = "0.6.1"
+version = "0.7.0rc1"
 description = "Check synchronous tool-call pairs and plan turn-safe message history cuts"
-readme = "README.md"
+readme = "PACKAGE.md"
 requires-python = ">=3.10"
 license = "MIT"
 dependencies = []

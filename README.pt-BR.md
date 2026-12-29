@@ -54,7 +54,7 @@ Use mensagens fictícias no formato Chat Completions. O teste exige lotes inteir
 
 ## Experimente sem internet
 
-O [ZIP offline da versão 0.6.1](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.1) inclui o teste de duas compactações e todos os exemplos. Para executar as integrações com Pydantic AI e LangChain, instale as bibliotecas opcionais separadamente.
+O [ZIP offline da versão 0.6.1](https://github.com/EwertonLealBR/toolturn-check/releases/tag/v0.6.1) inclui o teste de duas compactações e os exemplos daquela versão. Para executar as integrações com Pydantic AI e LangChain, instale as bibliotecas opcionais separadamente.
 
 - **ZIP** com os exemplos, 35 conversas e testes para Python, Node e Go. Extraia e abra a pasta deste README. Rode `python toolturn.py openai examples/parallel.json --at-most 2` ou `node check-windows.mjs`. A demonstração em Node detecta um corte que separa chamadas paralelas das respostas.
 - **Wheel do Python** com a biblioteca, as funções de teste e o comando de terminal. Rode `python -m pip install --no-index --no-deps ./toolturn_check-0.6.1-py3-none-any.whl` na pasta do download.
@@ -205,6 +205,8 @@ Quatro chamadas reutilizam o mesmo ID. Um par anterior já concluído muda o des
 Na raiz do projeto, rode `python -m unittest test_result_owners`. Para conferir seu próprio resumidor, importe `verify_owners` de [toolturn_contracts](toolturn_contracts.py) e chame `verify_owners(assign)`. Sua função recebe duas listas de pares `(posição, nome)`, primeiro as chamadas e depois as respostas. Devolva uma lista com as posições das chamadas na ordem das respostas. Por exemplo, as chamadas `[(0, "read"), (1, "search")]` e as respostas `[(2, None), (3, "read")]` exigem `[1, 0]`.
 
 Os 1.664 casos sintéticos pressupõem uma resposta armazenada por chamada, possivelmente atrasada, com nome opcional. Cada resposta vem depois de sua chamada. Ficam de fora históricos ambíguos, duplicatas e chamadas interrompidas. Este teste confere o histórico armazenado antes de montar o resumo. A CLI continua verificando mensagens síncronas.
+
+A opção a seguir exige o código-fonte atualizado ou o [pacote de pré-lançamento 0.7.0rc1](https://github.com/EwertonLealBR/toolturn-check/releases). O pacote 0.6.1 só aceita a chamada padrão. O exemplo de recuperação de IDs usa o arquivo de teste do ZIP.
 
 Se o seu resumidor promete preservar todas as respostas mesmo quando há várias combinações possíveis, use `verify_owners(assign, include_ambiguous=True)`. São 7.940 históricos ao todo. Por exemplo, três chamadas `search, read, read` seguidas de respostas `read, None, read` aceitam tanto `[1, 0, 2]` quanto `[2, 0, 1]`. A resposta sem nome precisa ficar com a busca para sobrar espaço para as duas leituras. O teste verifica a compatibilidade nesses exemplos. Ele não identifica qual leitura produziu cada resposta. Mantenha o padrão se o sistema rejeita históricos ambíguos de propósito.
 
