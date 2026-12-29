@@ -95,6 +95,20 @@ print(check_round(output, [{"type": "function_call_output", "call_id": "cost", "
 
 Check each completed `response.output` separately against only the new results for that round. Use an empty list if your loop stops. The example reads dictionaries and Python SDK objects, ignores reasoning and messages for pairing, and rejects async calls and unsupported item types. It projects IDs into the Chat checker internally. Keep the original items for your API requests. It cannot verify result contents, detect a whole omitted round or distinguish a stale result with the same ID. The CLI still takes message histories.
 
+**What if every ID matches but the tool type is wrong?** The [custom tool result](https://github.com/openai/openai-python/blob/main/src/openai/types/responses/response_custom_tool_call_output_param.py) uses `custom_tool_call_output`. A gateway that sends a custom tool as a function must convert the result too. Check both sides after conversion.
+
+```python
+from test_responses_round import check_round
+
+calls = [{"type": "custom_tool_call", "call_id": "a", "name": "patch", "input": "demo"}]
+reply = {"type": "function_call_output", "call_id": "a", "output": "ok"}
+assert check_round(calls, [reply])[0].code == "wrong-output-type"
+reply["type"] = "custom_tool_call_output"
+assert check_round(calls, [reply]) == ()
+```
+
+Use the current source for this example. The checker reports ID problems first. If two calls collapse to the same ID when shortened, fix that collision before comparing types. Results can arrive in either order. This check assumes unique IDs in one synchronous batch.
+
 ### Test another implementation without Python
 
 [35 synthetic conversations](pairing-cases.json) · [Node test adapter](check-windows.mjs) · No model or credentials

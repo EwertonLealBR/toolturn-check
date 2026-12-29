@@ -95,6 +95,20 @@ print(check_round(output, [{"type": "function_call_output", "call_id": "cost", "
 
 Confira cada `response.output` concluído separadamente, passando apenas os resultados novos daquela rodada. Use uma lista vazia se o laço parar. O exemplo lê dicionários e objetos do SDK Python, ignora itens de raciocínio e mensagens ao formar os pares e recusa chamadas assíncronas e tipos de item sem suporte. Internamente, adapta os IDs ao verificador de Chat. Preserve os itens originais nas requisições à API. O teste não verifica o conteúdo das respostas, não detecta uma rodada inteira omitida nem distingue um resultado antigo com o mesmo ID. A linha de comando continua recebendo históricos de mensagens.
 
+**E se o ID estiver certo e o tipo da resposta estiver errado?** O [resultado de uma ferramenta personalizada](https://github.com/openai/openai-python/blob/main/src/openai/types/responses/response_custom_tool_call_output_param.py) usa `custom_tool_call_output`. Se um intermediário enviar a chamada como função, também precisa converter o resultado. Confira os dois lados depois da conversão.
+
+```python
+from test_responses_round import check_round
+
+calls = [{"type": "custom_tool_call", "call_id": "a", "name": "patch", "input": "demo"}]
+reply = {"type": "function_call_output", "call_id": "a", "output": "ok"}
+assert check_round(calls, [reply])[0].code == "wrong-output-type"
+reply["type"] = "custom_tool_call_output"
+assert check_round(calls, [reply]) == ()
+```
+
+Use o código atual para este exemplo. O verificador mostra primeiro os problemas de ID. Se duas chamadas ficarem com o mesmo ID após um corte, resolva essa colisão antes de comparar os tipos. Os resultados podem chegar em qualquer ordem. A verificação pressupõe IDs únicos em um lote síncrono.
+
 ## Teste outra implementação sem Python
 
 [35 conversas fictícias](pairing-cases.json) · [Adaptador para Node](check-windows.mjs) · Sem modelo nem credenciais
