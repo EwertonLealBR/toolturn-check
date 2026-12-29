@@ -178,6 +178,25 @@ await verifyRepair(repair);
 
 Sua função assíncrona recebe uma nova lista de mensagens. Mantenha uma cópia da resposta real, cancele a chamada sem resposta com `[cancelled]` e preserve a entrada. A verificação repete o reparo e testa uma conversa intacta com as respostas em ordem inversa. Para ver exemplos que passam e falham, rode `node --test examples/repair.test.mjs` na raiz do repositório. Importar [esse arquivo de teste](examples/repair.test.mjs) também executa os testes dele.
 
+## Os oito resultados chegaram inteiros?
+
+O histórico pode ter oito IDs certos e um aviso genérico no lugar da oitava resposta. Para conferir cada texto pelo ID, salve [delivery.mjs](examples/delivery.mjs) ao lado do teste e use Node 18 ou superior. Este controle só reúne os grupos.
+
+```js
+import { verifyDelivery } from './delivery.mjs';
+
+const checked = await verifyDelivery(async ({ calls, groups }) => {
+  return groups.flat();
+});
+console.log(checked); // 24
+```
+
+Para ver uma falha silenciosa, insira `if (groups.length > 7) groups[7][0].value = 'unavailable';` antes do retorno. A quantidade de resultados continua igual. O teste para em oito chamadas com respostas separadas.
+
+Troque o corpo da função pelo processamento local do seu histórico. Grave `calls` em uma mensagem e cada grupo em uma mensagem separada. Devolva os resultados finais como uma lista de `{ id, value }`, em qualquer ordem. Cada chamada tem um ID, o nome `read` e um objeto de entrada. Os textos são simulados. Não execute as chamadas.
+
+Os 24 casos combinam 3, 7, 8 e 12 chamadas, entregas na ordem original e inversa e respostas guardadas juntas, aos pares ou uma por mensagem. O teste para na primeira divergência. Use em lotes completos que cabem no orçamento e devem preservar IDs e textos. Ele confere apenas a entrega dos resultados. Teste a preservação das chamadas, a ordem das mensagens e o orçamento em separado.
+
 ## E se o turno parar depois que só B respondeu?
 
 O modelo pediu A, B e C. B já terminou. Acrescentar uma mensagem de encerramento ainda deixa A e C sem resposta. Este [caso do NimbleBrain](https://github.com/NimbleBrainInc/nimblebrain-agent/issues/63) inspirou um teste independente para [LanguageModelV4Prompt](https://github.com/vercel/ai/blob/1a82df1c7b6239f4cefe9fb73c357b3a6529c629/packages/provider/src/language-model/v4/language-model-v4-prompt.ts) do pacote `@ai-sdk/provider` 4.0.17.
