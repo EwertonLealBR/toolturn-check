@@ -320,6 +320,12 @@ python toolturn.py openai examples/parallel.json --at-most 2
 
 Use `report.at_most(2)` for the longest safe suffix within two messages. The cut skips the whole tool exchange, leaving only the final assistant answer. The earlier `--keep 2` example expands the window to four messages instead. Choose one policy. A hard limit can yield an empty suffix if the last exchange is too large. Check the starting role and context before sending, and count tokens separately.
 
+### Keep parallel LangGraph results together
+
+If a tool returns a preview after its result, that preview can separate two parallel replies. A sort inside one `ToolNode` invocation cannot see the other reply when each call runs in a separate `Send`. The [offline example](examples/langgraph_batch.py) queues synthetic preview IDs in a separate state field and emits their markers once, after the tools join. It checks both the returned history and the in-memory checkpoint across two rounds. A deliberately interleaved history must trigger `missing-result` and `orphan-result`.
+
+From the repository root, use a separate Python 3.14 environment with `langgraph==1.3.6`, `langgraph-prebuilt==1.2.0`, `langgraph-checkpoint==4.4.2` and `langchain-core==1.9.6`. Run `python -m examples.langgraph_batch`. The test checks an OpenAI Chat Completions projection using text markers only. It does not call a model, repair existing checkpoints or handle interrupts. Keep untrusted tool output in tool messages.
+
 ### Test a trimmer with a pinned system message
 
 For native messages, the optional [LangChain example](examples/langchain_retention/README.md) returns a cutoff index or reports when no full question and its tool rounds fit. It keeps the first system message in the budget. Use a checkout and a separate test environment with LangChain Core.
