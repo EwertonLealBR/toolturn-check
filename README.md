@@ -261,6 +261,14 @@ The next option requires the current source or the [0.7.0rc1 prerelease](https:/
 
 If your summarizer promises to retain every result even when several assignments fit, run `verify_owners(assign, include_ambiguous=True)`. This checks 7,940 histories in total. For example, three calls named `search, read, read` followed by results named `read, None, read` allow both `[1, 0, 2]` and `[2, 0, 1]`. The unnamed result must take the search slot to leave both reads available. Passing proves compatibility on these fixtures only. It cannot tell which read actually produced which result. Keep the default if your system intentionally rejects ambiguous histories.
 
+### Did the model get the right image for each result?
+
+Two tools return B, then A. Your renderer prints A, then B. Both call IDs match and both image slots are filled. If the server still gets images B, A, each caption describes the other image.
+
+Run `python -m unittest test_media_order` from the current checkout. The [example](test_media_order.py) tries 183 layouts with one to three parallel calls, zero to two images per result and an image on either side of the batch. It uses invented labels, no image files. This is a stored history format. The CLI only checks the call pairs.
+
+To test your adapter, call `verify_media_order(your_adapter)` from that file. It supplies messages and a flat list of image labels in arrival order. Capture the **final** request with a fake server. Return the groups read from the rendered prompt as `(text_marker, image_count)` pairs and the image labels actually forwarded, as in `render`. Both arrival and call order can pass. Reading the image list from an intermediate processor can hide a later swap.
+
 ### Test a Go trimmer offline
 
 From the repository root, run `go test -v examples/window_test.go` (Go 1.21+, standard library only). The [example](examples/window_test.go) checks 43 windows across six valid OpenAI histories and 62 across eleven Anthropic histories.
