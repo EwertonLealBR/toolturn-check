@@ -309,6 +309,12 @@ python toolturn.py openai examples/parallel.json --at-most 2
 
 Use `relatorio.at_most(2)` para obter o maior trecho final que caiba em duas mensagens. O corte pula o grupo inteiro e deixa apenas a resposta final do assistente. Com `--keep 2`, o corte recua e preserva quatro mensagens. Escolha uma das opções. Se a última troca inteira ultrapassar o limite, o trecho pode ficar vazio. Confira o papel da primeira mensagem, o contexto e o orçamento de tokens antes de enviar.
 
+## Mantenha juntos os resultados paralelos no LangGraph
+
+Se uma ferramenta devolver uma prévia depois do resultado, essa prévia pode separar duas respostas paralelas. Quando cada chamada roda em um `Send` separado, uma execução do `ToolNode` só vê a própria resposta. O [exemplo local](examples/langgraph_batch.py) guarda os IDs das prévias fictícias em outro campo do estado e emite os marcadores uma única vez, depois que todas as ferramentas terminam. Ele confere o histórico devolvido e o checkpoint em memória ao longo de duas rodadas. Um histórico com uma prévia inserida de propósito entre os resultados precisa gerar `missing-result` e `orphan-result`.
+
+Na raiz do repositório, use um ambiente separado com Python 3.14, `langgraph==1.3.6`, `langgraph-prebuilt==1.2.0`, `langgraph-checkpoint==4.4.2` e `langchain-core==1.9.6`. Execute `python -m examples.langgraph_batch`. O teste verifica uma conversão para o formato Chat Completions da OpenAI usando apenas marcadores de texto. Não chama modelos, não corrige checkpoints antigos e não cobre interrupções. Mantenha as saídas não confiáveis das ferramentas em mensagens de ferramenta.
+
 ## Teste o corte com uma mensagem de sistema fixa
 
 O [exemplo opcional com LangChain](examples/langchain_retention/README.md) calcula o índice de corte nas mensagens originais ou avisa quando não cabe uma pergunta completa com suas chamadas e respostas. A instrução inicial de sistema entra na conta. Use uma cópia do repositório e um ambiente de teste separado com LangChain Core.
