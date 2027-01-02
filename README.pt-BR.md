@@ -117,6 +117,16 @@ assert check_round(calls, [reply]) == ()
 
 Use o código atual para este exemplo. O verificador mostra primeiro os problemas de ID. Se duas chamadas ficarem com o mesmo ID após um corte, resolva essa colisão antes de comparar os tipos. Os resultados podem chegar em qualquer ordem. A verificação pressupõe IDs únicos em um lote síncrono.
 
+**Uma chamada futura pode validar um resultado antigo por engano?** Um filtro que reúna todos os IDs de antemão pode conservar uma resposta que sobrou depois de cortar o histórico. Teste o filtro com oito [entradas de Responses](https://developers.openai.com/api/docs/guides/function-calling) pequenas e independentes. Salve [replay-order.mjs](examples/replay-order.mjs) ao lado do teste em Node 18 ou superior.
+
+```js
+import { verifyReplayOrder } from './replay-order.mjs';
+
+await verifyReplayOrder(items => filterReplay(items)); // seu filtro local
+```
+
+O teste espera receber uma lista com o primeiro resultado correspondente após cada chamada, preservando a ordem dos demais itens. Verifica respostas paralelas em ordem inversa, resultados duplicados e o mesmo ID em duas rodadas completas com respostas diferentes. Mantenha a entrada intacta. Essa regra serve para remover resultados avulsos em históricos completos de funções síncronas. Evite usá-la se houver reescrita de IDs, respostas faltantes, ferramentas assíncronas ou continuações com `previous_response_id`, nas quais o servidor pode já ter a chamada.
+
 ## Teste outra implementação sem Python
 
 [35 conversas fictícias](pairing-cases.json) · [Adaptador para Node](check-windows.mjs) · Sem modelo nem credenciais
