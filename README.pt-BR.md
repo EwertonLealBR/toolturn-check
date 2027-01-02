@@ -261,6 +261,14 @@ A opção a seguir exige o código-fonte atualizado ou o [pacote de pré-lançam
 
 Se o seu resumidor promete preservar todas as respostas mesmo quando há várias combinações possíveis, use `verify_owners(assign, include_ambiguous=True)`. São 7.940 históricos ao todo. Por exemplo, três chamadas `search, read, read` seguidas de respostas `read, None, read` aceitam tanto `[1, 0, 2]` quanto `[2, 0, 1]`. A resposta sem nome precisa ficar com a busca para sobrar espaço para as duas leituras. O teste verifica a compatibilidade nesses exemplos. Ele não identifica qual leitura produziu cada resposta. Mantenha o padrão se o sistema rejeita históricos ambíguos de propósito.
 
+## O modelo recebeu a imagem certa para cada resultado?
+
+Duas ferramentas respondem na ordem B, A. Seu código monta o texto na ordem A, B. Os IDs conferem e os dois espaços de imagem estão preenchidos. Se o servidor ainda receber as imagens na ordem B, A, cada legenda vai descrever a imagem da outra ferramenta.
+
+Na versão atual do repositório, rode `python -m unittest test_media_order`. O [exemplo](test_media_order.py) testa 183 combinações com uma a três chamadas paralelas, zero a duas imagens por resultado e uma imagem antes e outra depois do lote. Usa identificadores fictícios, sem arquivos de imagem. O formato é de histórico armazenado. A CLI só verifica os pares de chamadas e respostas.
+
+Para testar seu adaptador, chame `verify_media_order(seu_adaptador)` desse arquivo. Ele fornece as mensagens e uma lista de identificadores de imagens na ordem de chegada. Capture a requisição **final** em um servidor simulado. Devolva os grupos lidos no texto renderizado como pares `(marcador_de_texto, número_de_imagens)` e os identificadores das imagens de fato encaminhadas, como em `render`. Tanto a ordem de chegada quanto a das chamadas podem passar. Ler a lista de imagens de um processador intermediário pode esconder uma troca posterior.
+
 ## Teste o corte em Go sem rede
 
 Na raiz do repositório, execute `go test -v examples/window_test.go` (Go 1.21+, apenas a biblioteca padrão). O [exemplo](examples/window_test.go) verifica 43 janelas de seis históricos válidos da OpenAI e 62 de onze históricos da Anthropic.
