@@ -48,8 +48,26 @@ def _parts(messages, label):
     return parts
 
 
+def _same_number_types(a, b):
+    """Native equality can hide True -> 1 or 1 -> 1.0 in JSON payloads."""
+    if isinstance(a, (bool, int, float)) or isinstance(b, (bool, int, float)):
+        return type(a) is type(b)
+    if isinstance(a, dict) and isinstance(b, dict):
+        return all(_same_number_types(a[key], b[key]) for key in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return all(_same_number_types(x, y) for x, y in zip(a, b))
+    return True
+
+
+def _same_part(a, b):
+    if a != b:
+        return False
+    field = {"tool-call": "args", "tool-return": "content"}.get(a.part_kind)
+    return field is None or _same_number_types(getattr(a, field, None), getattr(b, field, None))
+
+
 def _difference(expected, saved):
-    """Explain a failed comparison without printing IDs or payloads."""
+    """Return a content-free diagnostic, or None for the same turn."""
     for start in reversed(range(len(saved))):
         if saved[start][0].part_kind == "user-prompt":
             break
@@ -59,20 +77,23 @@ def _difference(expected, saved):
     left = [part for group in expected for part in group]
     right = [part for group in actual for part in group]
     for i, (a, b) in enumerate(zip(left, right), 1):
-        if a != b:
+        if not _same_part(a, b):
             return f"first difference at part {i}"
     if expected[-1][0].part_kind == "text" and len(left) - len(right) == len(expected[-1]):
         return "missing final text"
     if len(left) != len(right):
         return f"expected {len(left)} parts, got {len(right)}"
-    return "same parts in different groups"
+    if list(map(len, expected)) != list(map(len, actual)):
+        return "same parts in different groups"
+    return None
 
 
 def assert_saved_turn(emitted, restored):
     """For a completed synchronous turn, require identical parts at the end.
 
     Use an independent copy of the emitted messages. Parts must compare
-    equal after storage, including their metadata. Older turns may be
+    equal after storage, including their metadata. For JSON tool arguments
+    and returns, also check bool, int and float types. Older turns may be
     trimmed. Only single-kind messages in the four shapes above are supported.
     """
     expected = _parts(emitted, "emitted")
@@ -80,8 +101,8 @@ def assert_saved_turn(emitted, restored):
             or any(group[0].part_kind == "user-prompt" for group in expected[1:])):
         raise ValueError("expected a question and a completed reply")
     saved = _parts(restored, "restored")
-    if saved[-len(expected):] != expected:
-        detail = _difference(expected, saved)
+    detail = _difference(expected, saved)
+    if detail is not None:
         raise AssertionError(f"restored: turn changed or incomplete ({detail})")
 
 
@@ -125,6 +146,27 @@ class SavedTurn(unittest.TestCase):
         with self.assertRaises(AssertionError) as caught:
             assert_saved_turn([self.ask, self.reply], [self.ask, other])
         self.assertNotIn("changed value", str(caught.exception))
+
+    def test_json_type_changes_in_tool_payloads_are_not_equal(self):
+        from copy import deepcopy
+        turn = [self.ask, self.calls, self.returns, self.reply]
+        self.calls.parts[0].args = {"flags": [False]}
+        self.returns.parts[0].content = [{"private": True, "count": 1}]
+        restored = deepcopy(turn)
+        restored[2].parts[0].content = [{"count": 1, "private": True}]
+        assert_saved_turn(turn, restored)
+
+        for index, part, field, value in (
+            (1, 2, "args", {"flags": [0]}),
+            (2, 4, "content", [{"private": 1, "count": 1}]),
+            (2, 4, "content", [{"private": True, "count": 1.0}]),
+        ):
+            with self.subTest(part=part, field=field):
+                changed = deepcopy(restored)
+                setattr(changed[index].parts[0], field, value)
+                with self.assertRaisesRegex(AssertionError, f"first difference at part {part}") as err:
+                    assert_saved_turn(turn, changed)
+                self.assertNotIn("private", str(err.exception))
 
     def test_regrouped_returns_still_fail_in_either_direction(self):
         together = [self.ask, self.calls, self.returns, self.reply]
