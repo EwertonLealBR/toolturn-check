@@ -81,6 +81,8 @@ Substitua `current_turn` pela sua função. Experimente `lambda messages: messag
 
 No Pydantic AI, o resultado restaurado pode mostrar a resposta certa mesmo que ela tenha sumido da conversa. [Compare uma cópia do turno com o histórico restaurado](test_pydantic_stream.py) depois de salvar e ler o JSON. O exemplo confere os IDs das ferramentas e a sequência completa das partes. Assim ele também detecta a perda de uma resposta de texto ou de uma rodada inteira. Rode `python -m unittest -v test_pydantic_stream` sem o SDK. O exemplo cobre mensagens separadas de pergunta, texto, chamada e retorno. Mensagens mistas e novas tentativas ficam fora do escopo.
 
+A conferência também distingue valores em estruturas JSON aninhadas, como `false` e `0`, nos argumentos e resultados das ferramentas. Por padrão, o Python considera os dois iguais. Neste exemplo, a troca de `1` por `1.0` também conta como alteração. A verificação não interpreta JSON dentro de textos.
+
 Mesmo com os IDs corretos, o exemplo confere as partes a partir da última pergunta do usuário. Ele distingue a falta da mensagem final de texto de uma mudança no agrupamento de partes idênticas. Os dois casos falham na comparação estrita. A numeração começa em 1 e segue entre as mensagens desse turno. O aviso omite o conteúdo e os IDs.
 
 Com `pydantic-ai-slim` instalado, rode `python test_pydantic_stream.py --compare-reads` na raiz do projeto. Também dá para copiar o arquivo do link para a pasta de testes com o toolturn-check 0.6.1 instalado. O pacote não inclui o exemplo. Ele usa um `FunctionModel` local e oito conversas simuladas. Dispensa chave de API.
