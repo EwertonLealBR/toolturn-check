@@ -117,6 +117,16 @@ assert check_round(calls, [reply]) == ()
 
 Use the current source for this example. The checker reports ID problems first. If two calls collapse to the same ID when shortened, fix that collision before comparing types. Results can arrive in either order. This check assumes unique IDs in one synchronous batch.
 
+**Can a later call accidentally validate an earlier output?** A filter that collects every call ID up front can keep a leftover answer after trimming. Test your filter on eight small, self-contained [Responses inputs](https://developers.openai.com/api/docs/guides/function-calling). Save [replay-order.mjs](examples/replay-order.mjs) next to your Node 18+ test.
+
+```js
+import { verifyReplayOrder } from './replay-order.mjs';
+
+await verifyReplayOrder(items => filterReplay(items)); // your offline filter
+```
+
+The test expects an array back, with the first matching output after each call and everything else in its original order. It checks reversed parallel replies, duplicate outputs, and the same ID in two complete rounds with different answers. Leave the input unchanged. This policy is for filtering stray outputs in full, synchronous function histories. Skip it for ID rewriting, missing replies, async tools or continuations using `previous_response_id`, where the server may already hold the call.
+
 ### Test another implementation without Python
 
 [35 synthetic conversations](pairing-cases.json) · [Node test adapter](check-windows.mjs) · No model or credentials
